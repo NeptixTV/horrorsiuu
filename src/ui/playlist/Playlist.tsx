@@ -554,6 +554,7 @@ export function Playlist() {
       { label: ids.length > 1 ? `Delete ${ids.length} clips` : 'Delete', shortcut: 'Del', danger: true, onClick: () => { deleteClips(new Set(ids)); setUI({ selectedClipIds: [] }); } },
     ] : [
       { label: 'Settings… (volume, effects, voice)', onClick: () => openClipSettings(c.id) },
+      ...(c.kind === 'audio' && c.assetId ? [{ label: 'Open in Sample Lab (stretch, chop, enhance)…', onClick: () => openWindow({ kind: 'sampleEditor', assetId: c.assetId! }) }] as MenuItem[] : []),
       ...(c.kind === 'audio' ? [{
         label: 'Sound FX', submenu: FX_CATEGORIES.map((cat) => ({
           label: cat, submenu: FX_CHAINS.filter((f) => f.category === cat).map((f) => ({ label: `${f.icon} ${f.name}`, onClick: () => { fxApplyChain({ kind: 'clip', id: c.id }, f.effects, 'replace', f.name); toast(`${f.icon} ${f.name}`, 'ok'); } })),

@@ -7,6 +7,8 @@ import { APP_VERSION } from '../../admin/feed';
 import { toast } from '../../state/ui';
 import { Icon } from '../components/Icon';
 import { Row, Section, Stat } from './controls';
+import { STUTTER_LABEL, useStutter } from '../stutterWatch';
+import { ui } from '../../state/ui';
 
 function useDiag() {
   return useSyncExternalStore((cb) => diagnostics.subscribe(cb), () => diagnostics.version);
@@ -35,6 +37,7 @@ export function DiagnosticsSection() {
     return () => clearInterval(id);
   }, []);
   const c = diagnostics.counters;
+  const stutters = useStutter((s) => s.events);
   const healthy = status.state === 'running' && c.scheduleErrors === 0 && c.nanDetections === 0 && c.runaways === 0;
 
   const copyReport = async () => {
@@ -48,6 +51,11 @@ export function DiagnosticsSection() {
       worklets: status.worklets,
       guard: status.guard,
       inputOpen: status.inputOpen,
+      buffer: ui().latencyMs > 0 ? `${ui().latencyMs} ms` : ui().latencyHint,
+      lookaheadMs: Math.round(ui().lookahead * 1000),
+      cpuCores: navigator.hardwareConcurrency || 'unknown',
+      memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 'unknown',
+      stutters: stutters.length,
     });
     try {
       await navigator.clipboard.writeText(text);
@@ -57,8 +65,33 @@ export function DiagnosticsSection() {
     }
   };
 
+  const byKind = (k: keyof typeof STUTTER_LABEL) => stutters.filter((s) => s.kind === k).length;
   return (
     <>
+      <Section title="Stutter check" hint="While a song plays, every dropout, late note or frozen window is noted here together with what was going on at that moment. If the studio stutters, press “Copy report” and send it – it shows exactly where it comes from.">
+        <div className={`sc-health ${stutters.length ? 'warn' : 'ok'}`}>
+          <Icon name={stutters.length ? 'info' : 'shield'} size={16} />
+          {stutters.length
+            ? `${stutters.length} stutter moment${stutters.length === 1 ? '' : 's'} since the start: ${byKind('dropout')} dropout${byKind('dropout') === 1 ? '' : 's'} of the sound card, ${byKind('late')}× notes too late, ${byKind('freeze')}× window frozen.`
+            : 'No stutter noticed since the app started.'}
+        </div>
+        {stutters.length > 0 && (
+          <div className="sc-list">
+            {stutters.slice(-8).reverse().map((s) => (
+              <div key={s.time + s.kind} className="sc-list-row">
+                <Icon name="info" size={12} />
+                <div className="sc-list-main">
+                  <div>{new Date(s.time).toLocaleTimeString()} · {STUTTER_LABEL[s.kind]} ({Math.round(s.ms)} ms)</div>
+                  <div className="sc-row-desc">{s.context}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="sc-inline">
+          <button className="btn small" onClick={() => void copyReport()}><Icon name="copy" size={11} /> Copy report</button>
+        </div>
+      </Section>
       <Section title="Status">
         <div className={`sc-health ${healthy ? 'ok' : 'warn'}`}>
           <Icon name={healthy ? 'shield' : 'info'} size={16} />

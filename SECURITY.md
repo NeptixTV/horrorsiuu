@@ -223,3 +223,20 @@ Pattern-Clips), Leistungsmessung beim Abspielen. **Nicht geprüft**: auf einem e
 **Tatsächlich durchgeführt**: Typprüfung, Unit-Tests, 10-Minuten-Dauertest, Test mit gebremster CPU, Migrationstest
 der Puffer-Einstellung, Start der Desktop-App unter Linux (Schalter aktiv, Abspielen ohne Fehler). **Nicht geprüft**:
 Windows (Priorität und Verhalten mit verdecktem Fenster).
+
+## Nachtrag 1.4.0 (03.12.2026)
+
+Neu: Sample Lab, Pro Sampler, Stotter-Check. Auch dieser Nachtrag ist **kein Beweis vollständiger Sicherheit**.
+- **Sample Lab** verarbeitet Audiodaten nur lokal; die Berechnung läuft in einem Web-Worker, der aus einer
+  `blob:`-URL geladen wird (wie schon der Song Splitter – die CSP erlaubt `worker-src 'self' blob:`). Keine neuen
+  Netzwerkverbindungen, keine neuen Abhängigkeiten, keine neuen IPC-Kanäle.
+- Dateien kommen weiterhin nur über Dateidialog oder Drag & Drop in die App (gleiche Grenzen wie beim Import).
+- Neue Sampler-Felder werden beim Laden geprüft (Bereiche, Slices nur Zahlen zwischen 0 und 1, höchstens 127).
+- **Stotter-Check / Bericht:** bleibt lokal; „Copy report“ legt nur Text in die Zwischenablage. Neu im Bericht:
+  Anzahl CPU-Kerne, ungefährer Arbeitsspeicher (vom Browser gerundet), Puffer-Einstellung und Stotter-Momente mit
+  Umständen (Anzahl Stimmen/Kanäle/Effekte, ob das Fenster vorne war). Keine Datei- oder Gerätenamen.
+
+**Tatsächlich durchgeführt**: Typprüfung, Unit-Tests (u. a. Strecken/Tonhöhe mit Frequenzmessung, Schlag- und
+Tempo-Erkennung, Magic-Enhance-Entscheidungen, Sampler-Bereiche und Reparatur alter Einstellungen), Browser-Tests
+(Sample Lab komplett mit Datei-Dialog, Ziehen zum Strecken, Chops → Pads/Tasten mit Export, alle Enhance-Presets,
+Stotter-Check). **Nicht geprüft**: auf einem echten Windows-PC.

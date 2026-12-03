@@ -34,6 +34,8 @@ import './styles/native.css';
 import { installNativeFeel } from './ui/nativeFeel';
 import { useProLoading } from './audio/pro/loader';
 import { installProMemorySweep } from './audio/instruments/pro';
+import { installStutterWatch, STUTTER_LABEL, useStutter } from './ui/stutterWatch';
+import { openSettingsPage } from './ui/dialogs/SettingsWindow';
 
 function useTheme() {
   const theme = useUI((s) => s.theme);
@@ -56,6 +58,15 @@ function StatusBar() {
   const dirty = useProject((s) => s.dirty);
   const showHints = useUI((s) => s.showHints);
   const proPending = useProLoading((s) => s.pending);
+  const stutters = useStutter((s) => s.events);
+  const lastStutter = stutters[stutters.length - 1];
+  const [, refresh] = useState(0);
+  // the stutter note stays 8 s
+  useEffect(() => {
+    if (!lastStutter) return;
+    const t = setTimeout(() => refresh((n) => n + 1), 8100);
+    return () => clearTimeout(t);
+  }, [lastStutter]);
   const [running, setRunning] = useState(engine.running);
   const [sr, setSr] = useState(engine.initialized ? engine.ctx.sampleRate : 0);
   useEffect(() => {
@@ -69,6 +80,11 @@ function StatusBar() {
       <span className="sb-project"><b>{name}</b>{dirty ? ' •' : ''}</span>
       <span>{lastAction ? `Last action: ${lastAction}` : 'Ready'}</span>
       <span className="spacer" />
+      {lastStutter && Date.now() - lastStutter.time < 8000 && (
+        <button className="sb-stutter" title={`${STUTTER_LABEL[lastStutter.kind]} – click for the stutter check (Settings → Diagnostics)`} onClick={() => openSettingsPage('diagnostics')}>
+          ⚠ Stutter noted
+        </button>
+      )}
       {proPending > 0 && <span className="sb-loading" title="Pro Sounds are loaded when a channel uses them"><span className="sb-spin" /> Loading sounds… {proPending}</span>}
       {showHints && <span className="sb-hint">Space play · R record · Ctrl+Z undo · Ctrl+S save · double-click a channel to edit</span>}
       <span className="spacer" />
@@ -165,6 +181,7 @@ function boot(): Promise<void> {
       installShortcuts();
       installNativeFeel();
       installProMemorySweep();
+      installStutterWatch();
       // Windows desktop app: our own dark title bar instead of the white system one
       void desktop?.info().then((i) => { if (i.titleBar === 'overlay') setUI({ titleBar: true }); }).catch(() => undefined);
       void loadLibrary();

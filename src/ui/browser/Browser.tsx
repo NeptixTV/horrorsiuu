@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { LIBRARY } from '../../audio/library';
 import { EFFECTS, EFFECT_PRESETS, EFFECT_TYPES } from '../../audio/effects/descriptors';
-import { DRUM_LABELS, SYNTH_PRESETS } from '../../state/defaults';
+import { DRUM_LABELS, SYNTH_PRESETS, defaultSampler } from '../../state/defaults';
 import { setUI, toast, ui, useUI, type DragPayload } from '../../state/ui';
 import { useProject } from '../../state/store';
 import { addChannel, addInsert, updateChannel } from '../../state/actions';
@@ -17,7 +17,7 @@ import { DRUM_CATEGORIES, SOUND_CATEGORIES, type SoundCategory } from '../../aud
 import { FX_CATEGORIES, FX_CHAINS } from '../../audio/effects/fxPresets';
 import { fxApplyChain } from '../../state/actions';
 import { openWindow } from '../../state/ui';
-import { addDreamChord } from '../commands';
+import { addDreamChord, openSampleLab } from '../commands';
 import { DREAM_PRESETS } from '../../audio/instruments/dreamPresets';
 import { Icon } from '../components/Icon';
 import { pickFiles, pickFolder } from '../dialogs/filePick';
@@ -125,7 +125,7 @@ function loadIntoSelected(x: LibrarySampleInfo) {
   const ch = getProject().channels.find((c) => c.id === id);
   if (!ch) return;
   const root = !DRUM_CATEGORIES.has(x.category) && x.root !== undefined ? x.root : 60;
-  updateChannel(ch.id, { kind: 'sampler', sampler: { assetId: x.id, rootNote: root, tune: 0, attack: 0.001, release: 0.08, reverse: false, level: 0.9 }, name: x.name }, 'Load sound');
+  updateChannel(ch.id, { kind: 'sampler', sampler: { ...defaultSampler(x.id), rootNote: root, attack: 0.001, release: 0.08 }, name: x.name }, 'Load sound');
   toast(`Loaded “${x.name}” into ${ch.name}`, 'ok');
 }
 
@@ -193,7 +193,7 @@ export function Browser() {
       },
       menu: () => [
         { label: '▶ Preview', onClick: () => previewSample(id) },
-        { label: own ? 'Edit (cut, effects, pitch)…' : 'Edit a copy…', onClick: () => openWindow({ kind: 'sampleEditor', assetId: id }) },
+        { label: own ? 'Open in Sample Lab (stretch, chop, enhance)…' : 'Open a copy in Sample Lab…', onClick: () => openWindow({ kind: 'sampleEditor', assetId: id }) },
         { label: 'Add to playlist (at playhead)', onClick: () => toPlaylist(id) },
         { label: 'New sampler channel', onClick: () => setUI({ selectedChannelId: addChannel('sampler', { assetId: id, name, rootNote: LIBRARY.find((x) => x.id === id)?.root ?? 60 }) }) },
         ...(own ? [
@@ -217,7 +217,7 @@ export function Browser() {
           ...(ui().selectedChannelId ? [{ label: 'Load into the selected channel', onClick: () => loadIntoSelected(x) }] : []),
           { separator: true },
           { label: 'Category', submenu: SOUND_CATEGORIES.map((c) => ({ label: c, checked: c === x.category, onClick: () => void setSampleCategory(x.id, c as SoundCategory) })) },
-          { label: 'Edit (cut, effects, pitch)…', onClick: () => openWindow({ kind: 'sampleEditor', assetId: x.id }) },
+          { label: 'Open in Sample Lab (stretch, chop, enhance)…', onClick: () => openWindow({ kind: 'sampleEditor', assetId: x.id }) },
           { label: 'Rename…', onClick: () => { void askText('Sound name', x.name).then((n) => { if (n) void renameLibrarySample(x.id, n); }); } },
           { label: 'Delete from My Sounds', danger: true, onClick: () => { if (confirm(`Delete “${x.name}” from My Sounds?`)) void deleteLibrarySample(x.id); } },
         ],
@@ -266,6 +266,7 @@ export function Browser() {
         items: [
           action('lib-import', 'Add sound files…', 'upload', importSamples),
           action('lib-folder', 'Add a whole folder (sample pack)…', 'folder', importFolder),
+          action('lib-lab', 'Sample Lab (stretch, chop, enhance)…', 'sparkle', () => openSampleLab()),
           action('lib-split', 'Song Splitter (vocals / beat)…', 'scissors', () => openWindow({ kind: 'stems' })),
         ],
         groups: SOUND_CATEGORIES.map((cat) => ({

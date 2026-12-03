@@ -21,7 +21,7 @@ import { showMenu, type MenuItem } from '../components/ContextMenu';
 import { Oscilloscope } from '../visualizers/Visualizers';
 import {
   addDreamChord, captureNow, confirmDelete, patternHasContent,
-  deleteSelected, doRedo, doSave, doUndo, duplicateSelected, exportWav, selectAll, setMode, stop, toggleMetronome, togglePlay, toggleRecord, showDock, openProjectsWindow,
+  deleteSelected, doRedo, doSave, doUndo, duplicateSelected, exportWav, selectAll, setMode, stop, toggleMetronome, togglePlay, toggleRecord, showDock, openProjectsWindow, openSampleLab,
 } from '../commands';
 import { exportProjectFile, importProjectFile, newProject, saveProjectAs } from '../../project/manager';
 import { pickFile } from '../dialogs/filePick';
@@ -56,6 +56,7 @@ function fileMenu(): MenuItem[] {
     { label: 'Export project file (.goofy.json)', onClick: exportProjectFile },
     { label: 'Import project file…', onClick: () => pickFile('.json,application/json', (f) => void importProjectFile(f)) },
     { separator: true },
+    { label: 'Sample Lab (stretch, chop, enhance)…', onClick: () => openSampleLab() },
     { label: 'Song Splitter (remove vocals / beat)…', onClick: () => openWindow({ kind: 'stems' }) },
   ];
 }

@@ -4,7 +4,7 @@
 import { useEffect } from 'react';
 import { APP_VERSION } from '../../admin/feed';
 import { closeWindow, openWindow, setUI, type FloatingWindow } from '../../state/ui';
-import { openProjectsWindow, showDock } from '../commands';
+import { openProjectsWindow, openSampleLab, showDock } from '../commands';
 import { Window } from '../components/Window';
 import { Icon } from '../components/Icon';
 import './dialogs.css';
@@ -18,6 +18,9 @@ interface Item {
 }
 
 const ITEMS: Item[] = [
+  { icon: 'sparkle', title: 'Sample Lab', text: 'Load any sample and make it yours: drag it longer or shorter without changing the pitch, change the pitch without changing the speed, sync it to your song tempo, chop it to pads or keys (MPC style), flip it, or make it better with one click – Magic Enhance listens first and fixes what it hears.', action: ['Open a sound', () => openSampleLab()], mine: true },
+  { icon: 'sample', title: 'Pro Sampler', text: 'Drag start, end and loop points right on the waveform, ADSR, tone, glide, one-shot – and auto-chop: every key plays the next chop.' },
+  { icon: 'shield', title: 'Stutter check', text: 'If the sound ever stutters, the studio notes what was going on at that moment (status bar: “Stutter noted”). Settings → Diagnostics → Copy report shows exactly where it comes from.' },
   { icon: 'bolt', title: 'No more stutter', text: 'The sound now gets more time by default ("Most stable"), the studio steps in after the first stutters by itself, knob and fader changes no longer keep the sound engine busy, and the desktop app keeps full speed when another window is in front.' },
   { icon: 'wave', title: 'Fade dots on clips', text: 'Every sound and beat clip in the playlist has a dot at its top left and top right corner: drag it to fade in or out. Double-click a dot to remove the fade. Beat (pattern) clips fade by playing their notes softer.', mine: true },
   { icon: 'bolt', title: 'Smoother with long beats', text: 'While a song plays the studio no longer redraws the whole window 60 times a second – the playhead just slides. Much less work for your computer, especially on big screens and long songs.' },

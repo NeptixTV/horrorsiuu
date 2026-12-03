@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useProject, beginGesture, endGesture } from '../../state/store';
 import { setUI, toast, ui, useUI } from '../../state/ui';
 import { addChannel, setRoll, setStep, setSwing, updateChannel, updateDrum, updatePattern, updatePro, fillSteps } from '../../state/actions';
-import { DRUM_LABELS } from '../../state/defaults';
+import { DRUM_LABELS, defaultSampler } from '../../state/defaults';
 import type { Channel } from '../../state/types';
 import { formatPan } from '../../state/utils';
 import { engine } from '../../audio/engine';
@@ -86,7 +86,7 @@ function PadEditor({ d }: { d: Channel }) {
             if (v.startsWith('my:')) {
               const id = v.slice(3);
               const m = mine.find((x) => x.id === id);
-              updateChannel(d.id, { kind: 'sampler', sampler: { assetId: id, rootNote: 60, tune: 0, attack: 0.001, release: 0.05, reverse: false, level: 0.9 }, rootNote: 60, name: m?.name ?? d.name }, 'Load sound on pad');
+              updateChannel(d.id, { kind: 'sampler', sampler: { ...defaultSampler(id), rootNote: 60, attack: 0.001, release: 0.05 }, rootNote: 60, name: m?.name ?? d.name }, 'Load sound on pad');
               engine.previewNote(d.id, 60, 1, 0.2);
               return;
             }
@@ -201,7 +201,7 @@ export function DrumMachine() {
     if (file) {
       const res = await decodeAudioFile(file);
       if (!res) return;
-      if (target) updateChannel(target, { kind: 'sampler', sampler: { assetId: res.id, rootNote: 60, tune: 0, attack: 0.001, release: 0.05, reverse: false, level: 0.9 }, name: res.name }, 'Load sample on pad');
+      if (target) updateChannel(target, { kind: 'sampler', sampler: { ...defaultSampler(res.id), rootNote: 60, attack: 0.001, release: 0.05 }, name: res.name }, 'Load sample on pad');
       else setSel(addChannel('sampler', { assetId: res.id, name: res.name }));
       toast(`“${res.name}” is on a pad now`, 'ok');
       return;
@@ -213,7 +213,7 @@ export function DrumMachine() {
       else setSel(addProChannel(p.sound));
     } else if (p?.type === 'kit') loadKit(p.kit);
     else if (p?.type === 'sample' && target) {
-      updateChannel(target, { kind: 'sampler', sampler: { assetId: p.assetId, rootNote: 60, tune: 0, attack: 0.001, release: 0.05, reverse: false, level: 0.9 }, name: p.name }, 'Load sample on pad');
+      updateChannel(target, { kind: 'sampler', sampler: { ...defaultSampler(p.assetId), rootNote: 60, attack: 0.001, release: 0.05 }, name: p.name }, 'Load sample on pad');
     }
   };
 

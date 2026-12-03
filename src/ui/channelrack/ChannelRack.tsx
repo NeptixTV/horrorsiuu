@@ -8,7 +8,7 @@ import {
   addChannel, addPattern, clonePattern, duplicateChannel, fillSteps, moveChannel, removeChannel, setStep, setSwing, shiftSteps,
   toggleChannelMute, toggleChannelSolo, updateChannel, updatePattern, updateSampler,
 } from '../../state/actions';
-import { DRUM_LABELS, SYNTH_PRESETS } from '../../state/defaults';
+import { DRUM_LABELS, SYNTH_PRESETS, defaultSampler } from '../../state/defaults';
 import type { DrumType } from '../../state/types';
 import { formatPan, formatDb } from '../../state/utils';
 import { patternLength } from '../../audio/sequencer';
@@ -206,7 +206,7 @@ const ChannelRow = memo(function ChannelRow({
       updateSampler(channel.id, { assetId });
       updateChannel(channel.id, { name }, 'Load sample');
     } else {
-      updateChannel(channel.id, { kind: 'sampler', sampler: { assetId, rootNote: 60, tune: 0, attack: 0.002, release: 0.1, reverse: false, level: 0.9 }, name }, 'Replace with sample');
+      updateChannel(channel.id, { kind: 'sampler', sampler: { ...defaultSampler(assetId), rootNote: 60, attack: 0.002, release: 0.1 }, name }, 'Replace with sample');
     }
     toast(`Loaded “${name}” into ${channel.name}`, 'ok');
   };

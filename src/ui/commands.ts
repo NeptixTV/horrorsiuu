@@ -11,6 +11,8 @@ import { safeFileName, saveProject } from '../project/manager';
 import { captureToPattern } from '../midi/capture';
 import { openNotes } from './notes/NotesWindow';
 import { ensureProjectSounds, useProLoading } from '../audio/pro/loader';
+import { pickFile } from './dialogs/filePick';
+import { importSounds } from './library/libraryStore';
 
 export function syncTransportUI() {
   const t = engine.transport;
@@ -179,6 +181,17 @@ export function showDock(tab: ReturnType<typeof ui>['dockTab']) {
 }
 
 export const openSettings = () => openWindow({ kind: 'settings' });
+
+/** Sample Lab: open a sound file (it is added to My Sounds) and start editing it. */
+export function openSampleLab(assetId?: string) {
+  if (assetId) {
+    openWindow({ kind: 'sampleEditor', assetId });
+    return;
+  }
+  pickFile('audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff', (f) => {
+    void importSounds([f]).then((ids) => { if (ids[0]) openWindow({ kind: 'sampleEditor', assetId: ids[0] }); });
+  });
+}
 
 /** Opens the "Open project" window (on the trash when asked) – never twice. */
 export function openProjectsWindow(tab: 'projects' | 'trash' = 'projects') {

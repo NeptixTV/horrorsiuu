@@ -45,6 +45,9 @@ einem Google-Server laden würde (im Test nachgewiesen und damit abgestellt). El
 | Admin-Token (nur Herausgeber, Web-Version) | `sessionStorage` – wird beim Schließen des Tabs vergessen |
 | Heruntergeladene Updates | Installer: eigener temporärer Ordner; portable Version: neben der laufenden .exe |
 
+Der **Stotter-Check** notiert Aussetzer nur lokal. Ein Bericht entsteht nur, wenn man selbst „Copy report“ drückt
+(Text in der Zwischenablage, ohne Datei- oder Gerätenamen; mit Anzahl CPU-Kerne und gerundetem Arbeitsspeicher).
+
 Gelöschte Projekte bleiben **30 Tage im Papierkorb** (ebenfalls nur lokal) und werden danach zusammen mit ihren
 Backups automatisch entfernt; „Delete for good“ / „Empty trash“ entfernt sie sofort. Projekte, die vor Version 1.3.1
 gelöscht wurden, deren Backups aber noch existierten, erscheinen einmalig wieder im Papierkorb.

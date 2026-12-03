@@ -59,6 +59,28 @@ export interface SamplerParams {
   release: number;
   reverse: boolean;
   level: number;
+  /** part of the sample that plays, 0..1 of its length */
+  start: number;
+  end: number;
+  /** sustain loop (0..1 of the sample length) while a key is held */
+  loop: boolean;
+  loopStart: number;
+  loopEnd: number;
+  /** envelope after the attack: falls to `sustain` (0..1) in about `decay` seconds */
+  decay: number;
+  sustain: number;
+  /** 1 = open, lower closes a low-pass */
+  tone: number;
+  /** one note at a time; overlapping notes glide (seconds) */
+  mono: boolean;
+  glide: number;
+  /** plays to the end no matter how long the key is held */
+  oneShot: boolean;
+  /** how much softer notes play quieter (0 = all the same) */
+  velocity: number;
+  /** chop points (0..1); in slice mode the root key plays slice 1, the next key slice 2 … */
+  slices: number[];
+  sliceMode: boolean;
 }
 
 /** Oscillator shapes of the DreamChord ("glass", "piano", "organ", "choir" are additive tables). */

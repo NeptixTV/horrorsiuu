@@ -49,3 +49,5 @@
 .sb-loading { display: inline-flex; align-items: center; gap: 6px; color: var(--accent2); }
 .sb-spin { width: 9px; height: 9px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent2) 30%, transparent); border-top-color: var(--accent2); animation: sbspin .7s linear infinite; }
 @keyframes sbspin { to { transform: rotate(360deg); } }
+
+.sb-stutter { border: 0; border-radius: 9px; padding: 1px 8px; background: color-mix(in srgb, var(--rec) 80%, transparent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

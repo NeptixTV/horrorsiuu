@@ -8,6 +8,30 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.4.0
+
+**Sample Lab** (File → „Sample Lab…“, in „My Sounds“, Rechtsklick auf einen Audio-Clip oder im Sampler):
+- **Strecken & Tonhöhe:** Sample am ⇔-Griff länger/kürzer ziehen, ohne dass sich die Tonhöhe ändert; Tonhöhe
+  ändern, ohne dass sich die Länge ändert; „1/2/4/8 Takte“ und „Sync to song tempo“ (Tempo wird erkannt).
+  Drei Verfahren: *Beats* (WSOLA, Drums bleiben knackig), *Melodic* (Phase-Vocoder mit Phase-Locking, für Vocals,
+  Keys, 808), *Ambient* (Paulstretch, ×4–×8 endlose Flächen); *Auto* hört vorher hin.
+- **Chop:** nach Schlägen (Transienten-Erkennung), in gleiche Teile, im Beat-Raster oder von Hand; Chops →
+  Drum-Pads (mit Pattern, das den Original-Groove nachbaut), Chops → Tasten (ein Sampler, C3 = Chop 1 …, mit
+  Pattern), „Flip“ (Chops neu mischen), Chops → My Sounds.
+- **Enhance:** *Magic Enhance* analysiert den Sound (Wummern, Matsch, dumpfe/scharfe Höhen, Punch, Stereo,
+  Lautstärke) und korrigiert nur, was es findet – und sagt, was es gemacht hat. Dazu Hit harder, Warm & thick,
+  Bright & clear, Wide, Dark & moody, Lo-Fi vinyl, Telephone, Big space, Slowed + reverb, Reverse swell, Ambient
+  stretch, Stutter, Clean up. Alles mit Rückgängig/Wiederholen und A/B-Vergleich; das Original bleibt unverändert,
+  bis man speichert.
+- Die rechenintensiven Schritte laufen in einem Hintergrund-Thread (die App friert nicht ein).
+
+**Pro Sampler:** Start-, End- und Loop-Marker direkt in der Wellenform ziehen, ADSR, Tone, Velocity, Mono/Glide,
+One-shot, Auto-chop (jede Taste spielt den nächsten Chop). Alte Projekte klingen unverändert.
+
+**Stotter-Check:** Jeder Aussetzer der Soundkarte, jede verspätete Note und jedes Einfrieren des Fensters beim
+Abspielen wird mit Umständen notiert (Statusleiste „Stutter noted“, Einstellungen → Diagnostics → Stutter check,
+„Copy report“).
+
 ## Neu in Version 1.3.3
 
 **Gegen Stottern** (gemessen und behoben, nicht nur vermutet):

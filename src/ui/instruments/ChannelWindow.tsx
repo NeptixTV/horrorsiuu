@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useProject } from '../../state/store';
 import { closeWindow, type FloatingWindow } from '../../state/ui';
 import type { Channel, DrumType, FilterType, LfoTarget, OscParams, SynthParams, Waveform } from '../../state/types';
-import { updateChannel, updateDrum, updateSampler, updateSynth } from '../../state/actions';
+import { updateChannel, updateDrum, updateSynth } from '../../state/actions';
 import { DRUM_LABELS, SYNTH_PRESETS, defaultDrum } from '../../state/defaults';
 import { DRUM_BUILDERS } from '../../audio/instruments/drums';
-import { LIBRARY } from '../../audio/library';
-import { assets, computePeaks } from '../../audio/assets';
+import { computePeaks } from '../../audio/assets';
 import { engine } from '../../audio/engine';
 import { formatDb, formatHz, formatPan, rgba } from '../../state/utils';
 import { isBlackKey, noteName } from '../../midi/music';
@@ -16,11 +15,10 @@ import { Knob } from '../components/Knob';
 import { Icon } from '../components/Icon';
 import { showMenu } from '../components/ContextMenu';
 import { useCanvas } from '../visualizers/Visualizers';
-import { readDragPayload } from '../browser/Browser';
-import { decodeAudioFile } from '../../project/manager';
 import { userPresetItems } from '../presetMenu';
 import { normalizeSynth } from '../../state/normalize';
 import { ProEditor } from './ProEditor';
+import { SamplerEditor } from './SamplerEditor';
 import './instruments.css';
 import { Select } from '../components/Select';
 
@@ -293,89 +291,6 @@ function DrumEditor({ ch }: { ch: Channel }) {
         <Knob value={d.snap} min={0} max={1} defaultValue={0.5} size={40} label="Snap" onChange={(v) => updateDrum(ch.id, { snap: v })} format={(v) => `${Math.round(v * 100)}%`} />
         <Knob value={d.level} min={0} max={1.2} defaultValue={0.9} size={40} label="Level" onChange={(v) => updateDrum(ch.id, { level: v })} format={(v) => `${Math.round(v * 100)}%`} />
         <button className="drum-hit" onPointerDown={() => engine.previewNote(ch.id, 60, 1)}>HIT</button>
-      </div>
-    </div>
-  );
-}
-
-// ---------------- sampler ----------------
-function SampleWave({ assetId, color }: { assetId: string | null; color: string }) {
-  const ref = useCanvas((ctx, w, h) => {
-    ctx.fillStyle = '#08090b';
-    ctx.fillRect(0, 0, w, h);
-    const peaks = assetId ? assets.getPeaks(assetId) : undefined;
-    if (!peaks) {
-      ctx.fillStyle = theme().dim;
-      ctx.font = '11px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Drop a sample here or choose one below', w / 2, h / 2);
-      ctx.textAlign = 'left';
-      return;
-    }
-    const n = peaks.data.length / 2;
-    ctx.fillStyle = color;
-    for (let x = 0; x < w; x++) {
-      const i0 = Math.floor((x / w) * n);
-      const i1 = Math.max(i0 + 1, Math.floor(((x + 1) / w) * n));
-      let mn = 0;
-      let mx = 0;
-      for (let i = i0; i < i1; i++) { mn = Math.min(mn, peaks.data[i * 2]); mx = Math.max(mx, peaks.data[i * 2 + 1]); }
-      ctx.fillRect(x, h / 2 - mx * (h / 2 - 2), 1, Math.max(1, (mx - mn) * (h / 2 - 2)));
-    }
-  }, [assetId]);
-  return <canvas ref={ref} className="drum-wave tall" />;
-}
-
-function SamplerEditor({ ch }: { ch: Channel }) {
-  const s = ch.sampler!;
-  const projectAssets = useProject((st) => st.project.assets);
-  const options = [
-    ...LIBRARY.map((l) => ({ id: l.id, name: `${l.category} · ${l.name}` })),
-    ...Object.values(projectAssets).filter((a) => !a.builtin).map((a) => ({ id: a.id, name: `Project · ${a.name}` })),
-  ];
-  if (s.assetId && !options.some((o) => o.id === s.assetId)) options.push({ id: s.assetId, name: assets.name(s.assetId) });
-  const buf = s.assetId ? assets.get(s.assetId) : undefined;
-  return (
-    <div
-      className="drum-edit"
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={async (e) => {
-        e.preventDefault();
-        const f = e.dataTransfer.files?.[0];
-        if (f) {
-          const res = await decodeAudioFile(f);
-          if (res) { updateSampler(ch.id, { assetId: res.id }); updateChannel(ch.id, { name: res.name }, 'Load sample'); }
-          return;
-        }
-        const p = readDragPayload(e);
-        if (p?.type === 'sample') { updateSampler(ch.id, { assetId: p.assetId }); updateChannel(ch.id, { name: p.name }, 'Load sample'); }
-      }}
-    >
-      <SampleWave assetId={s.assetId} color={ch.color} />
-      <div className="syn-row center">
-        <Select className="input" style={{ maxWidth: 260 }} value={s.assetId ?? ''} onChange={(e) => {
-          const id = e.target.value || null;
-          const lib = LIBRARY.find((l) => l.id === id);
-          updateSampler(ch.id, { assetId: id, rootNote: lib?.root ?? s.rootNote });
-          if (id) updateChannel(ch.id, { name: lib?.name ?? assets.name(id) }, 'Load sample');
-        }}>
-          <option value="">— no sample —</option>
-          {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </Select>
-        <span className="label">{buf ? `${buf.duration.toFixed(2)} s · ${buf.numberOfChannels} ch · ${buf.sampleRate} Hz` : ''}</span>
-      </div>
-      <div className="syn-row center">
-        <label className="inst-field">
-          <span className="knob-label">Root</span>
-          <Select className="input small-select" value={s.rootNote} onChange={(e) => updateSampler(ch.id, { rootNote: Number(e.target.value) })}>
-            {Array.from({ length: 73 }, (_, i) => 24 + i).map((n) => <option key={n} value={n}>{noteName(n)}</option>)}
-          </Select>
-        </label>
-        <Knob value={s.tune} min={-24} max={24} defaultValue={0} size={36} label="Tune" bipolar onChange={(v) => updateSampler(ch.id, { tune: v })} format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(2)} st`} />
-        <Knob value={s.attack} min={0.001} max={2} log defaultValue={0.002} size={36} label="Attack" onChange={(v) => updateSampler(ch.id, { attack: v })} format={(v) => `${Math.round(v * 1000)} ms`} />
-        <Knob value={s.release} min={0.005} max={4} log defaultValue={0.1} size={36} label="Release" onChange={(v) => updateSampler(ch.id, { release: v })} format={(v) => `${Math.round(v * 1000)} ms`} />
-        <Knob value={s.level} min={0} max={1.5} defaultValue={0.9} size={36} label="Level" onChange={(v) => updateSampler(ch.id, { level: v })} format={(v) => `${Math.round(v * 100)}%`} />
-        <button className={`btn small ${s.reverse ? 'on' : ''}`} onClick={() => updateSampler(ch.id, { reverse: !s.reverse })}>Reverse</button>
       </div>
     </div>
   );

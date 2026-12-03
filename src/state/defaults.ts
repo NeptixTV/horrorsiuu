@@ -103,7 +103,11 @@ export function defaultDream(): DreamParams {
 }
 
 export function defaultSampler(assetId: string | null = null): SamplerParams {
-  return { assetId, rootNote: 60, tune: 0, attack: 0.002, release: 0.1, reverse: false, level: 0.9 };
+  return {
+    assetId, rootNote: 60, tune: 0, attack: 0.002, release: 0.1, reverse: false, level: 0.9,
+    start: 0, end: 1, loop: false, loopStart: 0, loopEnd: 1, decay: 0.3, sustain: 1, tone: 1,
+    mono: false, glide: 0.06, oneShot: false, velocity: 1, slices: [], sliceMode: false,
+  };
 }
 
 export const DRUM_LABELS: Record<DrumType, string> = {

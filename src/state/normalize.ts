@@ -167,6 +167,22 @@ export function normalizeSampler(v: unknown, f = new Fixer()): SamplerParams {
     release: num(s.release, 0, 20, d.release, f, w),
     reverse: bool(s.reverse, d.reverse),
     level: num(s.level, 0, 1.5, d.level, f, w),
+    start: num(s.start, 0, 1, d.start, f, w),
+    end: num(s.end, 0, 1, d.end, f, w),
+    loop: bool(s.loop, d.loop),
+    loopStart: num(s.loopStart, 0, 1, d.loopStart, f, w),
+    loopEnd: num(s.loopEnd, 0, 1, d.loopEnd, f, w),
+    decay: num(s.decay, 0, 20, d.decay, f, w),
+    sustain: num(s.sustain, 0, 1, d.sustain, f, w),
+    tone: num(s.tone, 0, 1, d.tone, f, w),
+    mono: bool(s.mono, d.mono),
+    glide: num(s.glide, 0, 2, d.glide, f, w),
+    oneShot: bool(s.oneShot, d.oneShot),
+    velocity: num(s.velocity, 0, 1, d.velocity, f, w),
+    slices: Array.isArray(s.slices)
+      ? [...new Set(s.slices.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0 && x < 1))].sort((a, b) => a - b).slice(0, 127)
+      : [],
+    sliceMode: bool(s.sliceMode, d.sliceMode),
   };
 }
 
