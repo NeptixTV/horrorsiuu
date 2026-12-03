@@ -25,7 +25,11 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,IntensiveWakeUpThrottling');
+// Windows 11 "efficiency mode" (EcoQoS) for background processes slows the
+// thread that renders the sound when another window is in front.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,IntensiveWakeUpThrottling,UseEcoQoSForBackgroundProcess');
+// the AudioWorklet thread (effects, recorder) runs with real-time priority
+app.commandLine.appendSwitch('enable-features', 'AudioWorkletThreadRealtimePriority');
 
 // Windows: the processes that make the sound (the page with the audio engine
 // and Chromium's audio service) get "above normal" priority, like real

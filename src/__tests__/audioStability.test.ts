@@ -40,3 +40,22 @@ describe('when the studio steps in', () => {
     expect(tooManyLate([now - 100_000, now], now, 1)).toBe(false);
   });
 });
+
+describe('audio test: which setting wins', () => {
+  const r = (label: string, lostMs: number, latencyMs: number, audioEngine: 'full' | 'simple') =>
+    ({ label, dropouts: lostMs ? 3 : 0, lostMs, latencyMs, setting: { latencyHint: 'playback' as const, latencyMs: 0, audioEngine } });
+
+  it('takes the variant without dropouts', async () => {
+    const { pickBest } = await import('../ui/audioTest');
+    expect(pickBest([r('full', 300, 90, 'full'), r('simple', 0, 90, 'simple')])?.label).toBe('simple');
+  });
+  it('prefers the full engine when both are clean, then about 100 ms latency', async () => {
+    const { pickBest } = await import('../ui/audioTest');
+    expect(pickBest([r('simple', 0, 100, 'simple'), r('full fast', 0, 25, 'full'), r('full safe', 0, 110, 'full')])?.label).toBe('full safe');
+  });
+  it('ignores tiny differences (under 5 ms lost)', async () => {
+    const { pickBest } = await import('../ui/audioTest');
+    expect(pickBest([r('simple', 1, 100, 'simple'), r('full', 2, 100, 'full')])?.label).toBe('full');
+    expect(pickBest([])).toBeNull();
+  });
+});

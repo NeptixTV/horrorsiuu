@@ -130,14 +130,22 @@ export function PerformanceSection() {
     return () => clearInterval(id);
   }, []);
   const latencyValue = s.latencyMs > 0 ? 'custom' : s.latencyHint;
-  const pending = engine.config.latencyHint !== s.latencyHint || engine.config.latencyMs !== s.latencyMs || engine.config.sampleRate !== s.sampleRate;
+  const pending = engine.config.latencyHint !== s.latencyHint || engine.config.latencyMs !== s.latencyMs || engine.config.sampleRate !== s.sampleRate || (engine.config.worklets !== false) !== (s.audioEngine !== 'simple');
   const apply = async () => {
-    await engine.restart('audio settings changed', { latencyHint: s.latencyHint, latencyMs: s.latencyMs, sampleRate: s.sampleRate });
+    await engine.restart('audio settings changed', { latencyHint: s.latencyHint, latencyMs: s.latencyMs, sampleRate: s.sampleRate, worklets: s.audioEngine !== 'simple' });
     toast(`Audio running at ${engine.ctx.sampleRate} Hz`, 'ok');
   };
   return (
     <>
       <Section title="Audio engine" hint="If you hear crackles, choose a more stable mode or a bigger buffer. Lower latency makes playing live feel more direct.">
+        <Row label="Engine" desc="“Simple” renders the sound directly in the sound card's callback (no second audio thread) – the most robust on some Windows PCs. Punch, Lo-Fi, Autotune, the gate and true-peak limiting are then off while playing (exports keep them); recording switches the full engine on by itself.">
+          <Select
+            width={230}
+            value={s.audioEngine}
+            options={[{ value: 'full', label: 'Full (all effects)' }, { value: 'simple', label: 'Simple (most robust)' }]}
+            onChange={(v) => setUI({ audioEngine: v as UIState['audioEngine'] })}
+          />
+        </Row>
         <Row label="Latency mode">
           <Select
             width={230}

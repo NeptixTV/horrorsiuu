@@ -8,6 +8,7 @@
 import { engine } from '../audio/engine';
 import { diagnostics } from '../audio/diagnostics';
 import { setUI, toast, ui, type UIState } from '../state/ui';
+import { audioTestRunning } from './audioTest';
 
 type Step = { patch: Partial<UIState>; label: string };
 
@@ -54,7 +55,7 @@ export function installAudioStability() {
   let lastStep = 0;
   let toldMax = false;
   const offEvents = engine.onEvent((e) => {
-    if (e.type !== 'glitch') return;
+    if (e.type !== 'glitch' || audioTestRunning()) return;
     const now = Date.now();
     for (let i = 0; i < Math.min(e.count, 20); i++) dropouts.push(now);
     dropouts = dropouts.filter((t) => now - t < 300000);
@@ -68,14 +69,14 @@ export function installAudioStability() {
     if (!step) {
       if (!toldMax) {
         toldMax = true;
-        toast('The sound card still has dropouts at the biggest buffer. Close other programs, plug in the laptop or try another output in Settings → Audio.', 'error', true);
+        toast('Still dropouts even with the biggest buffer – a bigger buffer does not help here. Settings → Diagnostics → “Find the best audio setting” tries other engine variants on this PC.', 'error', true);
       }
       return;
     }
     setUI(step.patch);
     const next = { ...s, ...step.patch };
     diagnostics.log('warn', 'stabilize', `Dropouts detected – output buffer raised to ${step.label}`);
-    void engine.restart('audio dropouts', { latencyHint: next.latencyHint, latencyMs: next.latencyMs, sampleRate: next.sampleRate }).then(() => {
+    void engine.restart('audio dropouts', { latencyHint: next.latencyHint, latencyMs: next.latencyMs, sampleRate: next.sampleRate, worklets: next.audioEngine !== 'simple' }).then(() => {
       toast(`Crackles detected – the audio buffer was made bigger (${step.label}). You can change it in Settings → Performance.`, 'info', true);
     });
   });

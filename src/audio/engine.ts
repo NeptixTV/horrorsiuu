@@ -27,6 +27,14 @@ export interface EngineConfig {
   latencyMs: number;
   /** 0 = device default */
   sampleRate: number;
+  /**
+   * false = "simple" engine: no AudioWorklets on the live context. Chromium
+   * then renders the sound directly in the sound card's callback instead of
+   * a second thread – the most robust path on some Windows PCs. Punch,
+   * Lo-Fi, Autotune, the gate and the true-peak mode fall back (exports
+   * still use them), recording switches the full engine on when needed.
+   */
+  worklets?: boolean;
 }
 
 export interface OutputSettings {
@@ -162,7 +170,7 @@ class Engine {
     this.scopeR = ctx.createAnalyser();
     this.scopeR.fftSize = 2048;
 
-    this.worklets = await loadWorklets(ctx);
+    this.worklets = this.config.worklets === false ? false : await loadWorklets(ctx);
     if (this.worklets) markWorkletsReady(ctx);
     this.guard = this.buildGuard(ctx);
     this.masterOut.connect(this.guard);
@@ -617,6 +625,12 @@ class Engine {
   async startRecording(trackId: string): Promise<string | null> {
     if (this.recording) return null;
     await this.resume();
+    if (!this.worklets && this.config.worklets === false) {
+      // the simple engine has no recorder: switch the full one on for this session
+      await this.restart('recording needs the full audio engine', { worklets: true });
+      this.emitEvent({ type: 'device', kind: 'info', text: 'The full audio engine was switched on for recording.' });
+      await this.resume();
+    }
     if (!this.worklets) return 'AudioWorklet is not supported in this browser – recording is unavailable.';
     if (!this.input.isOpen) {
       const ok = await this.input.open();

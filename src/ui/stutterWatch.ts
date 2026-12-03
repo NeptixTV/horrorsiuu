@@ -8,6 +8,7 @@ import { diagnostics } from '../audio/diagnostics';
 import { uiLoad } from './components/frameLoop';
 import { getProject } from '../state/store';
 import { ui } from '../state/ui';
+import { audioTestRunning } from './audioTest';
 
 export type StutterKind = 'dropout' | 'late' | 'freeze';
 
@@ -37,6 +38,7 @@ export function stutterContext(): string {
     `${p.channels.length} channels`,
     `${p.mixer.reduce((n, m) => n + m.inserts.filter((e) => !e.bypass).length, 0)} effects`,
     `buffer ${s.latencyMs > 0 ? `${s.latencyMs} ms` : s.latencyHint}`,
+    `${engine.worklets ? 'full' : 'simple'} engine`,
     `look-ahead ${Math.round(s.lookahead * 1000)} ms`,
     `UI load ${Math.round(Math.min(1, uiLoad()) * 100)} %`,
     document.hasFocus() ? 'window in front' : 'other window in front',
@@ -47,6 +49,8 @@ export function stutterContext(): string {
 }
 
 function add(kind: StutterKind, ms: number) {
+  // the audio test causes and measures dropouts on purpose
+  if (audioTestRunning()) return;
   const ev: StutterEvent = { time: Date.now(), kind, ms, context: stutterContext() };
   useStutter.setState((st) => ({ events: [...st.events, ev].slice(-50) }));
   diagnostics.log('warn', `stutter-${kind}`, `${STUTTER_LABEL[kind]} (${Math.round(ms)} ms) – ${ev.context}`);

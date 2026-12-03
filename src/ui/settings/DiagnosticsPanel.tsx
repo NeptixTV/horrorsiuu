@@ -8,6 +8,7 @@ import { toast } from '../../state/ui';
 import { Icon } from '../components/Icon';
 import { Row, Section, Stat } from './controls';
 import { STUTTER_LABEL, useStutter } from '../stutterWatch';
+import { runAudioTest, TEST_CASES, useAudioTest } from '../audioTest';
 import { ui } from '../../state/ui';
 
 function useDiag() {
@@ -38,6 +39,15 @@ export function DiagnosticsSection() {
   }, []);
   const c = diagnostics.counters;
   const stutters = useStutter((s) => s.events);
+  const test = useAudioTest();
+  const startTest = async () => {
+    try {
+      const best = await runAudioTest();
+      if (best) toast(best.dropouts === 0 ? `Found it: “${best.label}” had no dropouts – it is used from now on` : `Best was “${best.label}” (${best.dropouts} dropouts) – it is used from now on`, best.dropouts === 0 ? 'ok' : 'info', true);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error');
+    }
+  };
   const healthy = status.state === 'running' && c.scheduleErrors === 0 && c.nanDetections === 0 && c.runaways === 0;
 
   const copyReport = async () => {
@@ -52,6 +62,7 @@ export function DiagnosticsSection() {
       guard: status.guard,
       inputOpen: status.inputOpen,
       buffer: ui().latencyMs > 0 ? `${ui().latencyMs} ms` : ui().latencyHint,
+      engine: engine.worklets ? 'full' : 'simple',
       lookaheadMs: Math.round(ui().lookahead * 1000),
       cpuCores: navigator.hardwareConcurrency || 'unknown',
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 'unknown',
@@ -86,6 +97,26 @@ export function DiagnosticsSection() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        <Row label="Find the best audio setting" desc={`Plays nothing and listens to the sound card: tries ${TEST_CASES.length} engine / buffer variants for a few seconds each (about ${Math.round(TEST_CASES.length * 6.5)} s) and keeps the one without dropouts. Leave this window in front while it runs.`}>
+          <button className="btn primary" disabled={test.running} onClick={() => void startTest()}>{test.running ? `Testing ${test.step + 1} / ${TEST_CASES.length}…` : 'Start the test'}</button>
+        </Row>
+        {(test.running || test.results.length > 0) && (
+          <div className="sc-list">
+            {TEST_CASES.map((tc, i) => {
+              const r = test.results.find((x) => x.label === tc.label);
+              const now = test.running && i === test.step;
+              return (
+                <div key={tc.label} className={`sc-list-row ${test.best?.label === tc.label ? 'best' : ''}`}>
+                  <Icon name={r ? (r.dropouts === 0 ? 'shield' : 'info') : now ? 'play' : 'history'} size={12} />
+                  <div className="sc-list-main">
+                    <div>{tc.label}{test.best?.label === tc.label ? ' – used now' : ''}</div>
+                    <div className="sc-row-desc">{r ? `${r.dropouts} dropouts (${Math.round(r.lostMs)} ms missing) · ${r.latencyMs} ms latency` : now ? 'listening…' : 'waiting'}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
         <div className="sc-inline">

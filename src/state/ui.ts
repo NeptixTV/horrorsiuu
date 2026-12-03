@@ -107,6 +107,8 @@ export interface UIState {
   autoStabilize: boolean;
   /** version of the audio defaults the settings were migrated to */
   audioProfile: number;
+  /** 'simple': no AudioWorklets on the live sound (see EngineConfig.worklets) */
+  audioEngine: 'full' | 'simple';
   metronomeVolume: number;
   countInBars: number;
   autoFallbackOutput: boolean;
@@ -161,7 +163,7 @@ const PERSISTED: (keyof UIState)[] = [
   'playlistSnap', 'snapMode', 'playlistZoom', 'trackHeight', 'pianoSnap', 'pianoZoomX', 'pianoZoomY', 'followPlayhead', 'dockTab',
   'browserWidth', 'dockHeight', 'browserOpen', 'dockOpen', 'theme', 'accent', 'custom', 'autosave', 'latencyHint',
   'inputDeviceId', 'outputDeviceId', 'inputGain', 'setupDone', 'metronome', 'lastNoteLength',
-  'latencyMs', 'sampleRate', 'limiter', 'ceilingDb', 'protect', 'outputVolume', 'lookahead', 'autoStabilize', 'audioProfile', 'metronomeVolume', 'countInBars',
+  'latencyMs', 'sampleRate', 'limiter', 'ceilingDb', 'protect', 'outputVolume', 'lookahead', 'autoStabilize', 'audioProfile', 'audioEngine', 'metronomeVolume', 'countInBars',
   'autoFallbackOutput', 'releaseMic', 'uiScale', 'reduceMotion', 'meterFps', 'showSplash', 'autosaveInterval', 'backups',
   'backupCount', 'backupInterval', 'openLastProject', 'historyLimit', 'notifyLevel', 'checkUpdates', 'showNews', 'showHints', 'showTooltips',
   'confirmDeletes', 'midiInput', 'recQuantize', 'lyricsOnRecord', 'exportBits', 'exportRate', 'exportNormalize', 'exportTail', 'seenWhatsNew',
@@ -179,6 +181,7 @@ export const SETTING_DEFAULTS = {
   lookahead: 0.2,
   autoStabilize: true,
   audioProfile: 3,
+  audioEngine: 'full' as UIState['audioEngine'],
   metronomeVolume: 0.7,
   countInBars: 0,
   autoFallbackOutput: true,

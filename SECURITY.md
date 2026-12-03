@@ -240,3 +240,18 @@ Neu: Sample Lab, Pro Sampler, Stotter-Check. Auch dieser Nachtrag ist **kein Bew
 Tempo-Erkennung, Magic-Enhance-Entscheidungen, Sampler-Bereiche und Reparatur alter Einstellungen), Browser-Tests
 (Sample Lab komplett mit Datei-Dialog, Ziehen zum Strecken, Chops → Pads/Tasten mit Export, alle Enhance-Presets,
 Stotter-Check). **Nicht geprüft**: auf einem echten Windows-PC.
+
+## Nachtrag 1.4.1 (03.12.2026)
+
+Audio-Test und einfache Engine. Auch dieser Nachtrag ist **kein Beweis vollständiger Sicherheit**.
+- Zusätzliche Chromium-Schalter: `disable-features=…,UseEcoQoSForBackgroundProcess` und
+  `enable-features=AudioWorkletThreadRealtimePriority` – nur Zeitsteuerung/Priorität, keine Sicherheitsfunktion
+  betroffen. Unbekannte Funktionsnamen ignoriert Chromium.
+- Einfache Engine: ohne AudioWorklets fehlt beim Live-Ton der Schutz-Worklet (NaN-/Feedback-Erkennung, Limiter);
+  stattdessen arbeitet wie bisher ohne Worklets ein schneller Kompressor als Limiter. Die Lautstärke-Grenze der
+  Ausgabe bleibt, die automatische Stummschaltung bei Rückkopplung entfällt in diesem Modus.
+- Keine neuen Netzwerkverbindungen, IPC-Kanäle oder Abhängigkeiten.
+
+**Tatsächlich durchgeführt**: Typprüfung, Unit-Tests (Auswahlregel des Audio-Tests), Browser-Test (einfache
+Engine spielt und exportiert, Aufnahme schaltet die volle Engine ein, Audio-Test mit allen 8 Varianten, Ergebnis
+im Bericht). **Nicht geprüft**: auf dem Windows-PC mit den Aussetzern – genau dafür ist der Test da.

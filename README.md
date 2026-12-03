@@ -8,6 +8,22 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.4.1
+
+**Stottern – Audio-Test statt Raten.** Ein Stotter-Bericht von einem Windows-PC (12 Kerne, 16 GB) zeigte
+Aussetzer der Soundkarte im Sekundentakt – auch bei **gestopptem** Song, 0 Stimmen, 0 Effekten und fast keiner
+Last, mehr davon, wenn ein anderes Fenster vorne war, und unverändert mit dem größten Puffer (250 ms). Die
+Ursache liegt also nicht an zu wenig Rechenleistung, sondern daran, wie Chromium/Windows den Ton ausliefern.
+- **Einfache Audio-Engine** (Einstellungen → Performance → Engine → „Simple“): ohne AudioWorklets auf dem
+  Live-Ton, Chromium rechnet den Ton dann direkt im Takt der Soundkarte statt in einem zweiten Thread. Punch,
+  Lo-Fi, Autotune, Gate und True-Peak sind beim Abspielen aus (Exporte behalten sie), Aufnehmen schaltet die
+  volle Engine von selbst ein.
+- **„Find the best audio setting“** (Einstellungen → Diagnostics): probiert 8 Varianten (volle/einfache Engine ×
+  Puffergrößen) je ein paar Sekunden aus, zählt die Aussetzer und behält die beste. Die Ergebnisse stehen im Bericht.
+- Desktop-App: Windows-Effizienzmodus (EcoQoS) für Hintergrundprozesse aus, AudioWorklet-Thread mit
+  Echtzeit-Priorität.
+- Die Auto-Stabilisierung schlägt den Test vor, wenn selbst der größte Puffer nicht hilft.
+
 ## Neu in Version 1.4.0
 
 **Sample Lab** (File → „Sample Lab…“, in „My Sounds“, Rechtsklick auf einen Audio-Clip oder im Sampler):

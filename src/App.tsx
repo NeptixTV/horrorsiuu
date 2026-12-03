@@ -150,7 +150,7 @@ function boot(): Promise<void> {
       const report: Report = (l, p) => reporter(l, p);
       const t0 = performance.now();
       const s0 = ui();
-      await engine.init({ latencyHint: s0.latencyHint, latencyMs: s0.latencyMs, sampleRate: s0.sampleRate }, report);
+      await engine.init({ latencyHint: s0.latencyHint, latencyMs: s0.latencyMs, sampleRate: s0.sampleRate, worklets: s0.audioEngine !== 'simple' }, report);
       report('Restoring last project…', 0.75);
       await restoreLastProject();
       report('Connecting mixer & instruments…', 0.85);
