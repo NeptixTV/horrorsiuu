@@ -8,6 +8,18 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.4.4
+
+**Stottern behoben – die „Anti-Stotter“-Tricks waren der Grund.** Mit Test-Versionen (alte Versionen als
+getrennte Programme mit eigenen Daten) wurde auf dem betroffenen Windows-PC gesucht, ab wann es stottert. Eine
+1.4.3 **ohne** die Chromium-Schalter und die erhöhte Prozess-Priorität aus 1.3.3 spielte dort sauber. Deshalb läuft
+die Desktop-App jetzt wieder wie 1.0 – 1.3.2: keine zusätzlichen Chromium-Schalter (außer Autoplay), keine
+geänderten Prozess-Prioritäten. Alle Features bleiben.
+Puffer, Vorlauf und Engine, die die automatische Stotter-Reparatur hochgedreht hatte, werden einmalig auf die
+Standardwerte zurückgesetzt (die in der Test-Version sauber liefen); das gewählte Ausgabegerät bleibt.
+**Nicht geprüft:** die fertige 1.4.4 auf dem betroffenen PC mit dem dort gewählten Ausgabegerät (die Test-Version lief
+mit frischen Einstellungen).
+
 ## Neu in Version 1.4.3
 
 **Ausgabegerät ohne Umschalten:** Der zweite Stotter-Bericht zeigte Aussetzer in **allen 8** Test-Varianten (volle
@@ -41,7 +53,7 @@ Ursache liegt also nicht an zu wenig Rechenleistung, sondern daran, wie Chromium
 - **„Find the best audio setting“** (Einstellungen → Diagnostics): probiert 8 Varianten (volle/einfache Engine ×
   Puffergrößen) je ein paar Sekunden aus, zählt die Aussetzer und behält die beste. Die Ergebnisse stehen im Bericht.
 - Desktop-App: Windows-Effizienzmodus (EcoQoS) für Hintergrundprozesse aus, AudioWorklet-Thread mit
-  Echtzeit-Priorität.
+  Echtzeit-Priorität. *(In 1.4.4 wieder entfernt – siehe oben.)*
 - Die Auto-Stabilisierung schlägt den Test vor, wenn selbst der größte Puffer nicht hilft.
 
 ## Neu in Version 1.4.0
@@ -82,7 +94,7 @@ Abspielen wird mit Umständen notiert (Statusleiste „Stutter noted“, Einstel
   jetzt auch bei 2 Aussetzern in 5 Minuten (bzw. 3 verspäteten Momenten in 3 Minuten beim Scheduler).
 - **Desktop-App (Windows):** Chromium drosselt die App nicht mehr, wenn ein anderes Fenster davor ist (keine
   Hintergrund-Drosselung, keine Verdeckungs-Erkennung), und die Prozesse, die den Ton machen (Seite mit der
-  Audio-Engine und Chromiums Audio-Dienst), laufen mit „höher als normal“-Priorität.
+  Audio-Engine und Chromiums Audio-Dienst), laufen mit „höher als normal“-Priorität. *(In 1.4.4 wieder entfernt – siehe oben.)*
 
 Getestet: 10 Minuten Dauer-Abspielen mit Bearbeiten (kein Anstieg von Speicher oder Audio-Bausteinen), langsamer PC
 simuliert (6-fach gebremst: kein verspäteter Ton), Desktop-App unter Linux. Nicht getestet: echter Windows-PC.

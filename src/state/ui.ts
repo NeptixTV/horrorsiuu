@@ -180,7 +180,7 @@ export const SETTING_DEFAULTS = {
   outputVolume: 1,
   lookahead: 0.2,
   autoStabilize: true,
-  audioProfile: 3,
+  audioProfile: 4,
   audioEngine: 'full' as UIState['audioEngine'],
   metronomeVolume: 0.7,
   countInBars: 0,
@@ -215,7 +215,7 @@ export const SETTING_DEFAULTS = {
 };
 
 /** Reads the saved settings; values of the wrong type are ignored (defaults win). */
-function loadPersisted(): Partial<UIState> {
+export function loadPersisted(): Partial<UIState> {
   try {
     const raw = localStorage.getItem(PERSIST_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : {};
@@ -245,7 +245,18 @@ function loadPersisted(): Partial<UIState> {
     if (typeof p.audioProfile !== 'number' || p.audioProfile < 3) {
       if ((out.latencyHint === 'balanced' || out.latencyHint === undefined) && !out.latencyMs) out.latencyHint = 'playback';
     }
-    out.audioProfile = 3;
+    // 1.4.4: the dropouts of 1.3.3 – 1.4.3 came from Chromium switches /
+    // process priorities in the desktop app (removed again). The automatic
+    // fix had raised buffer and scheduling to the maximum and the audio test
+    // may have picked the simple engine because of them – back to the
+    // defaults that played cleanly in the test build. The output device stays.
+    if (typeof p.audioProfile !== 'number' || p.audioProfile < 4) {
+      out.latencyHint = 'playback';
+      out.latencyMs = 0;
+      out.audioEngine = 'full';
+      out.lookahead = 0.2;
+    }
+    out.audioProfile = 4;
     return out as Partial<UIState>;
   } catch {
     return {};

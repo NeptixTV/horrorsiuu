@@ -276,3 +276,13 @@ Ausgabegerät wird beim Start direkt geöffnet statt umgeschaltet; der Audio-Tes
 Windows-Standardgerät. Der Bericht nennt nur die Art des Ausgabegeräts (Standard, gewählt, Bluetooth, USB,
 „Headset im Anrufmodus“), keinen Gerätenamen. Keine neuen Netzwerkverbindungen, IPC-Kanäle oder Abhängigkeiten.
 **Kein Beweis vollständiger Sicherheit.** Nicht geprüft: auf dem betroffenen Windows-PC.
+
+## Nachtrag 1.4.4 (04.12.2026)
+
+Die in 1.3.3/1.4.1 hinzugefügten Chromium-Schalter (`disable-renderer-backgrounding`,
+`disable-background-timer-throttling`, `disable-backgrounding-occluded-windows`, `disable-features=…`,
+`enable-features=AudioWorkletThreadRealtimePriority`) und das Anheben der Prozess-Priorität unter Windows sind
+wieder entfernt – sie haben das Stottern verursacht, nicht behoben. Keine davon war eine Sicherheitsfunktion;
+die Sicherheitseinstellungen (Sandbox, Kontext-Isolation, CSP, Navigations- und Berechtigungs-Sperren) sind
+unverändert. Keine neuen Netzwerkverbindungen, IPC-Kanäle oder Abhängigkeiten. **Kein Beweis vollständiger
+Sicherheit.** Nicht geprüft: die fertige 1.4.4 auf dem betroffenen Windows-PC.
