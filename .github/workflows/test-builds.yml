@@ -24,11 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { label: '1.0.0', commit: bd3d93e, variant: plain }
-          - { label: '1.1.0', commit: 47ab6a8, variant: plain }
-          - { label: '1.1.1', commit: bafaf12, variant: plain }
-          - { label: '1.2.0', commit: 553f97b, variant: plain }
-          - { label: '1.3.2', commit: ffd6ebb, variant: plain }
+          # 1.0.0 bd3d93e, 1.1.0 47ab6a8, 1.1.1 bafaf12, 1.2.0 553f97b and
+          # 1.3.2 ffd6ebb were built in run 47430350713 (artifacts kept 30 days)
           - { label: '1.4.3-ohne-Tricks', commit: 036c3d3, variant: notricks }
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +51,8 @@ jobs:
           b.portable = { ...(b.portable || {}), artifactName: `GoofyStudio-TEST-${label}-portable.exe` };
           fs.writeFileSync('electron-builder.json', JSON.stringify(b, null, 2));
           if (variant === 'notricks') {
-            let m = fs.readFileSync('electron/main.cjs', 'utf8');
+            // Windows checkouts have CRLF line ends
+            let m = fs.readFileSync('electron/main.cjs', 'utf8').replace(/\r\n/g, '\n');
             const switches = /^app\.commandLine\.appendSwitch\('(disable-renderer-backgrounding|disable-background-timer-throttling|disable-backgrounding-occluded-windows|disable-features|enable-features)'.*$/gm;
             const n = (m.match(switches) || []).length;
             m = m.replace(switches, '// (test build: switch removed)');
