@@ -19,6 +19,7 @@ interface Item {
 }
 
 const ITEMS: Item[] = [
+  { icon: 'import', title: 'Updates come to you', text: 'From now on Goofy Studio tells you when a new version is out and installs it with one click (“Download & update” → “Install & restart”). The download is checked with a checksum before it runs. Settings → Privacy & updates can switch the check off.' },
   { icon: 'shield', title: 'Find the best audio setting', text: 'If the sound stutters: Settings → Diagnostics → “Start the test”. The studio tries 8 audio engine variants on your PC (about 50 s), counts the dropouts of each and keeps the one without any.', action: ['Open the test', () => openSettingsPage('diagnostics')], mine: true },
   { icon: 'sparkle', title: 'Sample Lab', text: 'Load any sample and make it yours: drag it longer or shorter without changing the pitch, change the pitch without changing the speed, sync it to your song tempo, chop it to pads or keys (MPC style), flip it, or make it better with one click – Magic Enhance listens first and fixes what it hears.', action: ['Open a sound', () => openSampleLab()], mine: true },
   { icon: 'sample', title: 'Pro Sampler', text: 'Drag start, end and loop points right on the waveform, ADSR, tone, glide, one-shot – and auto-chop: every key plays the next chop.' },

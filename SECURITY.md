@@ -255,3 +255,17 @@ Audio-Test und einfache Engine. Auch dieser Nachtrag ist **kein Beweis vollstän
 **Tatsächlich durchgeführt**: Typprüfung, Unit-Tests (Auswahlregel des Audio-Tests), Browser-Test (einfache
 Engine spielt und exportiert, Aufnahme schaltet die volle Engine ein, Audio-Test mit allen 8 Varianten, Ergebnis
 im Bericht). **Nicht geprüft**: auf dem Windows-PC mit den Aussetzern – genau dafür ist der Test da.
+
+## Nachtrag 1.4.2 (04.12.2026) – erste Veröffentlichung
+
+- **Veröffentlichung:** Auf ausdrücklichen Wunsch des Eigentümers wird diese Version als GitHub-Release `v1.4.2`
+  veröffentlicht und in den Update-Feed eingetragen (künftige Versionen ebenfalls, so vom Eigentümer freigegeben).
+  Das Repository ist öffentlich – die .exe-Dateien sind damit für jeden herunterladbar.
+- **Electron 44.7.0 → 44.11.5** (Patch-Version, 15 Tage alt). Schritt 2 aus Abschnitt 8 erledigt.
+- **Update-Weg:** Feed nur über HTTPS von GitHub; Download nur von `https://github.com/NeptixTV/horrorsiuu/releases/download/…`,
+  Dateiname nach festem Muster, Größe begrenzt, SHA-256 aus dem Feed wird geprüft (bei Abweichung wird die Datei
+  gelöscht), gestartet wird nur eine Datei, die die App in derselben Sitzung selbst geladen hat.
+- **Offen (vom Eigentümer bewusst in Kauf genommen):** keine Code-Signatur (Windows-SmartScreen warnt beim Start der
+  .exe), keine `LICENSE`-Datei (ohne Lizenz gilt: alle Rechte vorbehalten), ein vollständiger Update-Durchlauf auf
+  einem echten Windows-PC ist noch nicht getestet (er passiert beim ersten Update der Nutzer).
+- Keine bekannten kritischen oder hohen Sicherheitsprobleme offen. **Kein Beweis vollständiger Sicherheit.**

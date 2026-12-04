@@ -8,6 +8,15 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.4.2
+
+**Updates direkt in der App:** Ab dieser Version werden neue Versionen als GitHub-Release veröffentlicht und in den
+Update-Feed (Branch `goofy-feed`) eingetragen. Jede installierte Goofy-Studio-App (ab 1.2) prüft beim Start den
+Feed, zeigt „Update verfügbar“ mit den Neuerungen und lädt mit „Download & update“ die passende Datei (Installer oder
+portable .exe). Vor dem Start wird die Datei per SHA-256-Prüfsumme kontrolliert; nur Release-Dateien dieses
+Repositorys werden angenommen. Abschalten: Einstellungen → Privacy & updates.
+Außerdem: Electron 44.7.0 → 44.11.5 (Sicherheits-Updates von Chromium).
+
 ## Neu in Version 1.4.1
 
 **Stottern – Audio-Test statt Raten.** Ein Stotter-Bericht von einem Windows-PC (12 Kerne, 16 GB) zeigte
