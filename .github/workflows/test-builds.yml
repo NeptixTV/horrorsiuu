@@ -1,0 +1,83 @@
+name: Stutter test builds (old versions)
+
+# Builds old versions of Goofy Studio as SEPARATE test programs to find the
+# version where the stutter started. Each one gets its own name
+# ("Goofy Studio Test 1.0.0"), so it keeps its own settings and projects and
+# never opens, changes or deletes the projects of the real Goofy Studio.
+# Only the portable .exe is built (nothing is installed).
+#
+# "1.4.3-ohne-Tricks" is the current version without the Windows switches and
+# the raised process priority that were added in 1.3.3.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/test-builds.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: '1.0.0', commit: bd3d93e, variant: plain }
+          - { label: '1.1.0', commit: 47ab6a8, variant: plain }
+          - { label: '1.1.1', commit: bafaf12, variant: plain }
+          - { label: '1.2.0', commit: 553f97b, variant: plain }
+          - { label: '1.3.2', commit: ffd6ebb, variant: plain }
+          - { label: '1.4.3-ohne-Tricks', commit: 036c3d3, variant: notricks }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check out ${{ matrix.label }}
+        shell: bash
+        run: git checkout --force ${{ matrix.commit }}
+      - name: Make it a separate test program
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/patch.cjs" <<'EOF'
+          const fs = require('fs');
+          const [label, variant] = process.argv.slice(2);
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const name = `Goofy Studio Test ${label}`;
+          pkg.productName = name;
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          const b = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
+          b.productName = name;
+          b.appId = `com.goofystudio.test${label.replace(/[^a-z0-9]/gi, '').toLowerCase()}`;
+          b.win.target = [{ target: 'portable', arch: ['x64'] }];
+          b.portable = { ...(b.portable || {}), artifactName: `GoofyStudio-TEST-${label}-portable.exe` };
+          fs.writeFileSync('electron-builder.json', JSON.stringify(b, null, 2));
+          if (variant === 'notricks') {
+            let m = fs.readFileSync('electron/main.cjs', 'utf8');
+            const switches = /^app\.commandLine\.appendSwitch\('(disable-renderer-backgrounding|disable-background-timer-throttling|disable-backgrounding-occluded-windows|disable-features|enable-features)'.*$/gm;
+            const n = (m.match(switches) || []).length;
+            m = m.replace(switches, '// (test build: switch removed)');
+            const prio = "function raiseAudioPriority() {\n  if (process.platform !== 'win32') return;";
+            if (n !== 5 || !m.includes(prio)) throw new Error(`unexpected main.cjs (${n} switches)`);
+            m = m.replace(prio, 'function raiseAudioPriority() {\n  return; // test build: priority unchanged');
+            fs.writeFileSync('electron/main.cjs', m);
+          }
+          console.log(`${name} (${b.appId}, ${variant})`);
+          EOF
+          node "$RUNNER_TEMP/patch.cjs" "${{ matrix.label }}" "${{ matrix.variant }}"
+          node --check electron/main.cjs
+          git diff --stat
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Test-Goofy-Studio-${{ matrix.label }}
+          path: release/*portable*.exe
+          if-no-files-found: error
+          retention-days: 30
