@@ -8,7 +8,8 @@ import { toast } from '../../state/ui';
 import { Icon } from '../components/Icon';
 import { Row, Section, Stat } from './controls';
 import { STUTTER_LABEL, useStutter } from '../stutterWatch';
-import { runAudioTest, TEST_CASES, useAudioTest } from '../audioTest';
+import { runAudioTest, testCases, useAudioTest } from '../audioTest';
+import { AudioInput, isBluetoothCallDevice } from '../../audio/input';
 import { ui } from '../../state/ui';
 
 function useDiag() {
@@ -29,6 +30,15 @@ const COUNTER_LABELS: Record<keyof typeof diagnostics.counters, string> = {
   underruns: 'Dropouts of the sound card (crackles)',
 };
 
+/** Which output plays – without the device's name. */
+async function outputDescription(): Promise<string> {
+  const id = ui().outputDeviceId;
+  if (!id || id === 'default') return 'Windows default device';
+  const label = (await AudioInput.listDevices().catch(() => ({ outputs: [] as { deviceId: string; label: string }[] }))).outputs.find((o) => o.deviceId === id)?.label ?? '';
+  const kind = isBluetoothCallDevice(label) ? ' (Bluetooth headset in call mode!)' : /bluetooth|airpods|buds|wh-|wf-/i.test(label) ? ' (Bluetooth)' : /usb/i.test(label) ? ' (USB)' : '';
+  return `chosen device${kind}${engine.currentSink === id ? '' : ' – not found, default used'}`;
+}
+
 export function DiagnosticsSection() {
   useDiag();
   const [status, setStatus] = useState(engine.status());
@@ -40,6 +50,8 @@ export function DiagnosticsSection() {
   const c = diagnostics.counters;
   const stutters = useStutter((s) => s.events);
   const test = useAudioTest();
+  const chosenOut = !!ui().outputDeviceId && ui().outputDeviceId !== 'default';
+  const cases = test.running || test.results.length ? test.cases : testCases(chosenOut);
   const startTest = async () => {
     try {
       const best = await runAudioTest();
@@ -63,6 +75,7 @@ export function DiagnosticsSection() {
       inputOpen: status.inputOpen,
       buffer: ui().latencyMs > 0 ? `${ui().latencyMs} ms` : ui().latencyHint,
       engine: engine.worklets ? 'full' : 'simple',
+      output: await outputDescription(),
       lookaheadMs: Math.round(ui().lookahead * 1000),
       cpuCores: navigator.hardwareConcurrency || 'unknown',
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 'unknown',
@@ -99,12 +112,12 @@ export function DiagnosticsSection() {
             ))}
           </div>
         )}
-        <Row label="Find the best audio setting" desc={`Plays nothing and listens to the sound card: tries ${TEST_CASES.length} engine / buffer variants for a few seconds each (about ${Math.round(TEST_CASES.length * 6.5)} s) and keeps the one without dropouts. Leave this window in front while it runs.`}>
-          <button className="btn primary" disabled={test.running} onClick={() => void startTest()}>{test.running ? `Testing ${test.step + 1} / ${TEST_CASES.length}…` : 'Start the test'}</button>
+        <Row label="Find the best audio setting" desc={`Plays nothing and listens to the sound card: tries ${cases.length} engine / buffer${chosenOut ? ' / output device' : ''} variants for a few seconds each (about ${Math.round(cases.length * 6.5)} s) and keeps the one without dropouts. Leave this window in front while it runs.`}>
+          <button className="btn primary" disabled={test.running} onClick={() => void startTest()}>{test.running ? `Testing ${test.step + 1} / ${cases.length}…` : 'Start the test'}</button>
         </Row>
         {(test.running || test.results.length > 0) && (
           <div className="sc-list">
-            {TEST_CASES.map((tc, i) => {
+            {cases.map((tc, i) => {
               const r = test.results.find((x) => x.label === tc.label);
               const now = test.running && i === test.step;
               return (

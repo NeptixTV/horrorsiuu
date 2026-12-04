@@ -150,6 +150,8 @@ function boot(): Promise<void> {
       const report: Report = (l, p) => reporter(l, p);
       const t0 = performance.now();
       const s0 = ui();
+      // the chosen output device is opened directly when the sound starts
+      engine.preferredOutput = s0.outputDeviceId === 'default' ? '' : s0.outputDeviceId;
       await engine.init({ latencyHint: s0.latencyHint, latencyMs: s0.latencyMs, sampleRate: s0.sampleRate, worklets: s0.audioEngine !== 'simple' }, report);
       report('Restoring last project…', 0.75);
       await restoreLastProject();
@@ -187,7 +189,6 @@ function boot(): Promise<void> {
       void loadLibrary();
       // trash: remove what is older than 30 days, find projects deleted before the trash existed
       setTimeout(() => void trashHousekeeping(), 4000);
-      if (ui().outputDeviceId) void engine.setOutputDevice(ui().outputDeviceId);
       report('Building interface…', 0.95);
       // give the splash animation time to breathe (Settings → Design → Start-up animation)
       const elapsed = performance.now() - t0;

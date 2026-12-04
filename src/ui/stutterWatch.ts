@@ -39,6 +39,7 @@ export function stutterContext(): string {
     `${p.mixer.reduce((n, m) => n + m.inserts.filter((e) => !e.bypass).length, 0)} effects`,
     `buffer ${s.latencyMs > 0 ? `${s.latencyMs} ms` : s.latencyHint}`,
     `${engine.worklets ? 'full' : 'simple'} engine`,
+    engine.currentSink ? 'chosen output device' : 'default output device',
     `look-ahead ${Math.round(s.lookahead * 1000)} ms`,
     `UI load ${Math.round(Math.min(1, uiLoad()) * 100)} %`,
     document.hasFocus() ? 'window in front' : 'other window in front',

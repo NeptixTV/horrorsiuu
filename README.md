@@ -8,6 +8,17 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.4.3
+
+**Ausgabegerät ohne Umschalten:** Der zweite Stotter-Bericht zeigte Aussetzer in **allen 8** Test-Varianten (volle
+und einfache Engine, jede Puffergröße) – also nicht an der Engine, sondern an etwas, das alle gemeinsam hatten:
+Ein in Goofy Studio ausgewähltes Ausgabegerät wurde bisher erst nach dem Start per `setSinkId` auf den laufenden
+Ton umgeschaltet (Start auf dem Windows-Standardgerät, dann Wechsel; bei anderer Abtastrate des Geräts mit
+Umrechnung). Jetzt wird der Ton **direkt auf dem gewählten Gerät** geöffnet (`new AudioContext({ sinkId })`);
+ein Gerätewechsel startet den Ton neu, statt ihn umzuleiten. Fehlt das Gerät, spielt die App über den Standard.
+Der Audio-Test probiert zusätzlich das **Windows-Standardgerät** aus und nimmt es, wenn es besser ist. Bericht und
+Stotter-Notizen nennen die Art des Ausgabegeräts (Standard / gewählt / Bluetooth / USB) – ohne Gerätenamen.
+
 ## Neu in Version 1.4.2
 
 **Updates direkt in der App:** Ab dieser Version werden neue Versionen als GitHub-Release veröffentlicht und in den

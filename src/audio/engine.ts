@@ -103,6 +103,8 @@ class Engine {
   /** device the user picked ('' = system default) and the one in use */
   preferredOutput = '';
   currentSink = '';
+  /** a chosen device that failed to open – the default output is used until it is picked again */
+  private sinkBroken = '';
   guardStats: GuardStats = { reductionDb: 0, muted: false, peak: 0, time: 0 };
   readonly stepHooks = new Set<StepHook>();
   inputTrackId: string | null = null;
@@ -148,15 +150,28 @@ class Engine {
 
   private async createContext() {
     const latencyHint: AudioContextLatencyCategory | number = this.config.latencyMs > 0 ? this.config.latencyMs / 1000 : this.config.latencyHint;
-    const opts: AudioContextOptions = { latencyHint };
+    const opts: AudioContextOptions & { sinkId?: string } = { latencyHint };
     if (this.config.sampleRate > 0) opts.sampleRate = this.config.sampleRate;
+    // A chosen output device is opened right away (with its own sample rate)
+    // instead of starting on the default device and switching a running
+    // sound over – that switch was the one thing all stuttering setups had
+    // in common.
+    let sink = this.preferredOutput && this.preferredOutput !== 'default' && this.preferredOutput !== this.sinkBroken ? this.preferredOutput : '';
+    if (sink) {
+      // unplugged since last time? then the default output (it is used again once it is back)
+      const outs = await AudioInput.listDevices().then((d) => d.outputs).catch(() => null);
+      if (outs && outs.some((o) => o.deviceId) && !outs.some((o) => o.deviceId === sink)) sink = '';
+    }
+    if (sink) opts.sinkId = sink;
     let ctx: AudioContext;
     try {
       ctx = new AudioContext(opts);
+      this.currentSink = sink;
     } catch (err) {
-      // e.g. a sample rate the device does not support – fall back to the defaults
-      diagnostics.log('warn', 'ctx-options', `Audio settings rejected (${err instanceof Error ? err.message : String(err)}) – using device defaults`);
+      // e.g. a sample rate the device does not support, or the device is unplugged – fall back to the defaults
+      diagnostics.log('warn', 'ctx-options', `Audio settings rejected (${err instanceof Error ? err.name || err.message : String(err)}) – using the default output and device settings`);
       ctx = new AudioContext({ latencyHint: this.config.latencyHint });
+      this.currentSink = '';
     }
     this.ctx = ctx;
     this.masterOut = ctx.createGain();
@@ -299,6 +314,10 @@ class Engine {
 
   private onContextError(ctx: AudioContext) {
     if (ctx !== this.ctx) return;
+    if (this.currentSink) {
+      diagnostics.log('warn', 'sink', 'The chosen output device failed – using the system default');
+      this.sinkBroken = this.currentSink;
+    }
     diagnostics.log('error', 'ctx-error', 'The audio device reported an error – restarting the audio engine');
     this.hardRestartThrottled('device error');
   }
@@ -392,35 +411,28 @@ class Engine {
     if (!want || want === 'default') return;
     const present = outputs.some((d) => d.deviceId === want);
     if (!present && this.currentSink === want && this.autoFallbackOutput) {
-      const ok = await this.applySink('');
-      this.emitEvent({ type: 'device', kind: 'info', text: ok ? 'Your output device was disconnected – playing through the system default.' : 'Your output device was disconnected.' });
+      await this.restart('output device disconnected');
+      this.emitEvent({ type: 'device', kind: 'info', text: 'Your output device was disconnected – playing through the system default.' });
     } else if (present && this.currentSink !== want) {
-      if (await this.applySink(want)) this.emitEvent({ type: 'device', kind: 'ok', text: 'Output device reconnected.' });
+      this.sinkBroken = '';
+      await this.restart('output device reconnected');
+      if (this.currentSink === want) this.emitEvent({ type: 'device', kind: 'ok', text: 'Output device reconnected.' });
     }
   }
 
-  private async applySink(deviceId: string): Promise<boolean> {
-    const c = this.ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
-    if (!c?.setSinkId) return false;
-    try {
-      await c.setSinkId(deviceId);
-      this.currentSink = deviceId;
-      return true;
-    } catch (err) {
-      diagnostics.log('warn', 'sink', `Could not switch the output device (${err instanceof Error ? err.name : 'error'})`);
-      return false;
-    }
-  }
-
-  /** Picks the output device ('' = system default). Remembered across restarts. */
+  /**
+   * Picks the output device ('' = system default). Remembered across
+   * restarts. The sound restarts on the new device (a short break) rather
+   * than switching the running sound over.
+   */
   async setOutputDevice(deviceId: string): Promise<boolean> {
-    this.preferredOutput = deviceId;
-    const ok = await this.applySink(deviceId);
-    if (!ok && deviceId) {
-      // the device is not there (unplugged since last time) – keep playing on the default one
-      await this.applySink('');
-    }
-    return ok;
+    const want = deviceId === 'default' ? '' : deviceId;
+    this.preferredOutput = want;
+    this.sinkBroken = '';
+    if (!this.initialized) return true;
+    if (this.currentSink === want) return true;
+    await this.restart('output device changed');
+    return this.currentSink === want;
   }
 
   get supportsOutputSelection() {
@@ -515,7 +527,6 @@ class Engine {
         this.transport.setPosition(state.tick);
       }
       this.sync(this.getProject());
-      if (this.preferredOutput) await this.setOutputDevice(this.preferredOutput);
       if (inputState?.open) {
         if (await this.input.open(inputState.device)) {
           this.input.pinned = inputState.pinned;

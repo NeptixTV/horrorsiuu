@@ -12,6 +12,8 @@ export interface TestCase {
   label: string;
   config: EngineConfig;
   setting: Pick<UIState, 'latencyHint' | 'latencyMs' | 'audioEngine'>;
+  /** 'default': this variant plays through the Windows default device instead of the chosen one */
+  output?: 'chosen' | 'default';
 }
 
 export interface TestResult {
@@ -20,6 +22,7 @@ export interface TestResult {
   lostMs: number;
   latencyMs: number;
   setting: TestCase['setting'];
+  output?: TestCase['output'];
 }
 
 const full = (latencyHint: UIState['latencyHint'], latencyMs = 0): TestCase => ({
@@ -39,6 +42,15 @@ export const TEST_CASES: TestCase[] = [
   simple('interactive'), simple('balanced'), simple('playback'),
   full('playback', 120), simple('playback', 120),
 ];
+
+const onDefault = (c: TestCase): TestCase => ({ ...c, label: `${c.label} · Windows default device`, output: 'default' });
+
+/** With a chosen output device, a few variants also play through the Windows default device. */
+export function testCases(chosenOutput: boolean): TestCase[] {
+  return chosenOutput
+    ? [...TEST_CASES, onDefault(full('balanced')), onDefault(full('playback')), onDefault(simple('balanced')), onDefault(simple('playback'))]
+    : TEST_CASES;
+}
 
 /**
  * The winner: fewest lost milliseconds; on a tie the full engine (all
@@ -60,8 +72,9 @@ interface TestState {
   step: number;
   results: TestResult[];
   best: TestResult | null;
+  cases: TestCase[];
 }
-export const useAudioTest = create<TestState>(() => ({ running: false, step: 0, results: [], best: null }));
+export const useAudioTest = create<TestState>(() => ({ running: false, step: 0, results: [], best: null, cases: TEST_CASES }));
 
 /** true while the test switches engines (the auto-stabilizer keeps still). */
 export const audioTestRunning = () => useAudioTest.getState().running;
@@ -77,12 +90,15 @@ export async function runAudioTest(secondsEach = 5): Promise<TestResult | null> 
   if (useAudioTest.getState().running || !engine.initialized) return null;
   if (!engine.canCountDropouts) throw new Error('This engine cannot count dropouts (needs the desktop app or a current Chrome / Edge).');
   engine.transport?.stop();
-  useAudioTest.setState({ running: true, step: 0, results: [], best: null });
+  const chosen = ui().outputDeviceId && ui().outputDeviceId !== 'default' ? ui().outputDeviceId : '';
+  const cases = testCases(!!chosen);
+  useAudioTest.setState({ running: true, step: 0, results: [], best: null, cases });
   const results: TestResult[] = [];
   try {
-    for (let i = 0; i < TEST_CASES.length; i++) {
-      const c = TEST_CASES[i];
+    for (let i = 0; i < cases.length; i++) {
+      const c = cases[i];
       useAudioTest.setState({ step: i });
+      engine.preferredOutput = c.output === 'default' ? '' : chosen;
       await engine.restart(`audio test: ${c.label}`, c.config);
       await engine.resume();
       await wait(1500); // the device settles
@@ -96,6 +112,7 @@ export async function runAudioTest(secondsEach = 5): Promise<TestResult | null> 
         lostMs: Math.max(0, (b.seconds - a.seconds) * 1000),
         latencyMs: Math.round(((engine.ctx.baseLatency || 0) + (engine.ctx.outputLatency || 0)) * 1000),
         setting: c.setting,
+        output: c.output,
       };
       results.push(r);
       useAudioTest.setState({ results: [...results] });
@@ -106,6 +123,14 @@ export async function runAudioTest(secondsEach = 5): Promise<TestResult | null> 
     const s = ui();
     const keep = best?.setting ?? { latencyHint: s.latencyHint, latencyMs: s.latencyMs, audioEngine: s.audioEngine };
     setUI(keep);
+    // the Windows default device was clearly better: use it from now on
+    if (best?.output === 'default') {
+      setUI({ outputDeviceId: '' });
+      engine.preferredOutput = '';
+      diagnostics.log('info', 'audio-test', 'The Windows default output device had fewer dropouts – Goofy Studio uses it from now on');
+    } else {
+      engine.preferredOutput = chosen;
+    }
     await engine.restart('audio test finished', { latencyHint: keep.latencyHint, latencyMs: keep.latencyMs, sampleRate: s.sampleRate, worklets: keep.audioEngine !== 'simple' });
     if (best) diagnostics.log('info', 'audio-test', `Best setting kept: ${best.label} (${best.dropouts} dropouts in the test)`);
     useAudioTest.setState({ running: false, best });

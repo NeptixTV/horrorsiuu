@@ -269,3 +269,10 @@ im Bericht). **Nicht geprüft**: auf dem Windows-PC mit den Aussetzern – genau
   .exe), keine `LICENSE`-Datei (ohne Lizenz gilt: alle Rechte vorbehalten), ein vollständiger Update-Durchlauf auf
   einem echten Windows-PC ist noch nicht getestet (er passiert beim ersten Update der Nutzer).
 - Keine bekannten kritischen oder hohen Sicherheitsprobleme offen. **Kein Beweis vollständiger Sicherheit.**
+
+## Nachtrag 1.4.3 (04.12.2026)
+
+Ausgabegerät wird beim Start direkt geöffnet statt umgeschaltet; der Audio-Test vergleicht auch das
+Windows-Standardgerät. Der Bericht nennt nur die Art des Ausgabegeräts (Standard, gewählt, Bluetooth, USB,
+„Headset im Anrufmodus“), keinen Gerätenamen. Keine neuen Netzwerkverbindungen, IPC-Kanäle oder Abhängigkeiten.
+**Kein Beweis vollständiger Sicherheit.** Nicht geprüft: auf dem betroffenen Windows-PC.
