@@ -299,3 +299,9 @@ Variation, Intro/Fill/Outro/Song, Audio-Varianten), Browser-Tests (Flip einer So
 ganzen Beats, Öffnen als neuer Beat, Speichern, Hinzufügen zum Projekt; Beat Extend per Rechtsklick für Pattern- und
 Audio-Teile, Rückgängig). **Nicht geprüft:** auf einem echten Windows-PC und mit echten Samples des Nutzers.
 
+## Nachtrag 1.5.1 (07.12.2026)
+
+Nur eine einmalige Rücksetzung lokaler Ton-Einstellungen (Ausgabegerät, Puffer, Abtastrate, Engine, Vorlauf,
+Limiter/Schutz, Meter-Rate) auf Standardwerte und ein Hinweistext. Keine neuen Netzwerkverbindungen, IPC-Kanäle,
+Berechtigungen oder Abhängigkeiten. **Kein Beweis vollständiger Sicherheit.** Nicht geprüft: auf dem betroffenen PC.
+

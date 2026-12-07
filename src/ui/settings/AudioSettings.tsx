@@ -40,7 +40,7 @@ export function AudioSection() {
         <Row
           label="Output device"
           desc={engine.supportsOutputSelection
-            ? fellBack ? 'Your device is not connected – playing through the system default. It is used again as soon as it is back.' : 'Where Goofy Studio plays its sound.'
+            ? fellBack ? 'Your device is not connected – playing through the system default. It is used again as soon as it is back.' : 'Where Goofy Studio plays its sound. Recommended: System default – on some Windows PCs a device picked here stutters (change the device in Windows instead).'
             : 'This browser always uses the system output device.'}
           warn={fellBack}
         >

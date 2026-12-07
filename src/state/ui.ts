@@ -180,7 +180,7 @@ export const SETTING_DEFAULTS = {
   outputVolume: 1,
   lookahead: 0.2,
   autoStabilize: true,
-  audioProfile: 4,
+  audioProfile: 5,
   audioEngine: 'full' as UIState['audioEngine'],
   metronomeVolume: 0.7,
   countInBars: 0,
@@ -256,7 +256,26 @@ export function loadPersisted(): Partial<UIState> {
       out.audioEngine = 'full';
       out.lookahead = 0.2;
     }
-    out.audioProfile = 4;
+    // 1.5.1: the test build that played cleanly on the stuttering PC started
+    // with fresh settings (it had its own name), the normal app kept the old
+    // ones – above all a chosen output device. Every setting of the sound
+    // path goes back to exactly the test build's values once (Windows default
+    // output device). Projects, look and other settings stay.
+    if (typeof p.audioProfile !== 'number' || p.audioProfile < 5) {
+      out.outputDeviceId = '';
+      out.latencyHint = 'playback';
+      out.latencyMs = 0;
+      out.sampleRate = 0;
+      out.audioEngine = 'full';
+      out.lookahead = 0.2;
+      out.autoStabilize = true;
+      out.autoFallbackOutput = true;
+      out.limiter = true;
+      out.ceilingDb = -0.3;
+      out.protect = true;
+      out.meterFps = 60;
+    }
+    out.audioProfile = 5;
     return out as Partial<UIState>;
   } catch {
     return {};

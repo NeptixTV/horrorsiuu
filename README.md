@@ -8,6 +8,17 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.5.1
+
+**Ton wie in der sauberen Test-Version.** Der Ton-Code von 1.5.0 ist identisch mit der Test-Version „1.4.3 ohne
+Tricks“, die auf dem stotternden PC sauber lief – nur die zwei neuen Funktionen kamen dazu. Der verbleibende
+Unterschied: Die Test-Version hatte einen eigenen Namen und startete mit **frischen Einstellungen**, das normale
+Goofy Studio übernahm die alten (vor allem ein ausgewähltes Ausgabegerät). 1.5.1 setzt deshalb einmalig alle
+Einstellungen des Ton-Wegs auf genau die Werte der Test-Version zurück: Ausgabegerät „System default“, Puffer
+„Most stable“, Abtastrate automatisch, volle Engine, Vorlauf 200 ms, Auto-Stabilisierung, Limiter/Schutz an,
+Meter 60 fps. Projekte, Aussehen und alle anderen Einstellungen bleiben. In den Audio-Einstellungen steht jetzt ein
+Hinweis, dass „System default“ empfohlen ist. **Nicht geprüft:** auf dem betroffenen PC.
+
 ## Neu in Version 1.5.0
 
 **Sample Flip – aus einem Sample wird ein fertiger Beat.** Sample Lab → Tab **Flip ✨** (Loops und Phrasen öffnen

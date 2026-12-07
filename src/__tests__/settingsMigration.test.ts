@@ -15,17 +15,23 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe('audio settings after 1.4.4', () => {
-  it('puts the values the stutter auto-fix raised back to the clean defaults, keeps the output device', async () => {
-    withSaved({ audioProfile: 3, latencyHint: 'playback', latencyMs: 250, audioEngine: 'simple', lookahead: 0.35, outputDeviceId: 'my-device', outputVolume: 0.8 });
+describe('audio settings after 1.5.1', () => {
+  it('puts every setting of the sound path back to the clean test build values, keeps the rest', async () => {
+    withSaved({
+      audioProfile: 4, latencyHint: 'interactive', latencyMs: 250, sampleRate: 48000, audioEngine: 'simple', lookahead: 0.35, outputDeviceId: 'my-device',
+      autoStabilize: false, limiter: false, meterFps: 30, outputVolume: 0.8, theme: 'purple', inputDeviceId: 'my-mic',
+    });
     const { loadPersisted } = await import('../state/ui');
-    const s = loadPersisted();
-    expect(s).toMatchObject({ latencyHint: 'playback', latencyMs: 0, audioEngine: 'full', lookahead: 0.2, audioProfile: 4, outputDeviceId: 'my-device', outputVolume: 0.8 });
+    expect(loadPersisted()).toMatchObject({
+      outputDeviceId: '', latencyHint: 'playback', latencyMs: 0, sampleRate: 0, audioEngine: 'full', lookahead: 0.2, autoStabilize: true, limiter: true, meterFps: 60, audioProfile: 5,
+      // not part of the sound path: kept
+      outputVolume: 0.8, theme: 'purple', inputDeviceId: 'my-mic',
+    });
   });
 
-  it('leaves settings alone once they were migrated', async () => {
-    withSaved({ audioProfile: 4, latencyHint: 'interactive', latencyMs: 40, audioEngine: 'simple', lookahead: 0.3 });
+  it('leaves settings alone once they were migrated (a device picked later stays)', async () => {
+    withSaved({ audioProfile: 5, latencyHint: 'interactive', latencyMs: 40, audioEngine: 'simple', lookahead: 0.3, outputDeviceId: 'my-device' });
     const { loadPersisted } = await import('../state/ui');
-    expect(loadPersisted()).toMatchObject({ latencyHint: 'interactive', latencyMs: 40, audioEngine: 'simple', lookahead: 0.3, audioProfile: 4 });
+    expect(loadPersisted()).toMatchObject({ latencyHint: 'interactive', latencyMs: 40, audioEngine: 'simple', lookahead: 0.3, audioProfile: 5, outputDeviceId: 'my-device' });
   });
 });
