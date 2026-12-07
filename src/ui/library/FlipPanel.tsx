@@ -13,7 +13,7 @@ import { PRO_KITS } from '../../audio/pro/catalog';
 import { labFlip, type FlipInfo } from '../../audio/sampleLab';
 import { keyLabel } from '../../audio/sampleLab/key';
 import { BEAT_GENRES } from '../../project/beatStarter';
-import { createFlipProject, FLIP_ROOT, keyKnown, planFlip, type FlipDensity, type FlipOptions, type FlipPlan } from '../../project/flip';
+import { createFlipProject, FLIP_ROOT, keySource, planFlip, type FlipDensity, type FlipOptions, type FlipPlan } from '../../project/flip';
 import { loadNewProject, markAssetPending, registerAsset } from '../../project/manager';
 import { addChannel, updateSampler } from '../../state/actions';
 import { makePattern } from '../../state/defaults';
@@ -22,6 +22,7 @@ import { TICKS_PER_STEP, type Project } from '../../state/types';
 import { setUI, toast } from '../../state/ui';
 import { uid } from '../../state/utils';
 import { Icon } from '../components/Icon';
+import { diagnostics } from '../../audio/diagnostics';
 
 interface Prepared {
   id: string;
@@ -94,6 +95,8 @@ export function FlipPanel({ buffer, name, nameBpm, busy, setBusy }: {
     }
     const r = await labFlip(buffer, { genreBpm: bpm, density: d, nameBpm }, progress);
     const prep = { id: uid('au'), buffer: r.buffer, info: r.info };
+    const i = r.info;
+    diagnostics.log('info', 'flip', `Flip analysis: ${keyLabel(i.key, i.mode)} (sure ${i.keyConfidence.toFixed(2)}, tonality ${i.keyTonality.toFixed(2)}), ${i.melodic ? 'melodic' : 'hits'}, sample ${i.sampleBpm ?? '?'} BPM → ${i.bpm} BPM ×${i.ratio.toFixed(3)}, ${i.chops.length} chops`);
     assets.add(prep.id, prep.buffer, `${name} (flip)`);
     cache.current.set(key, prep);
     return prep;
@@ -223,10 +226,10 @@ export function FlipPanel({ buffer, name, nameBpm, busy, setBusy }: {
       {result && info && (
         <div className="flip-result">
           <div className="flip-facts">
-            <span><b>{keyLabel(result.plan.key, result.plan.mode)}</b>{keyKnown(info) ? '' : ' (no clear key – the genre’s key)'}</span>
+            <span><b>{keyLabel(result.plan.key, result.plan.mode)}</b>{{ sample: '', tone: ' (drums – on the note of the kick)', genre: ' (no clear key – the genre’s key)' }[keySource(info)]}</span>
             <span><b>{result.plan.bpm}</b> BPM{Math.abs(info.ratio - 1) > 0.005 ? ` · sample ${info.sampleBpm} BPM stretched ×${info.ratio.toFixed(2)}` : ''}</span>
             <span><b>{info.chops.length}</b> chops · {result.plan.palette.length} in the phrase</span>
-            <span>{keyKnown(info) ? '808 follows the notes of the sample' : '808 on the key'}</span>
+            <span>{keySource(info) === 'sample' ? '808 follows the notes of the sample' : '808 on the key'}</span>
           </div>
           <div className="se-toolbar">
             <button className="btn primary" disabled={busy} onClick={() => void openBeat()} title="A new project: intro, drop, break, drop 2, outro – everything editable">

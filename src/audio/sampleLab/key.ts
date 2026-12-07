@@ -9,36 +9,50 @@ export type KeyMode = 'major' | 'minor';
 export interface KeyGuess {
   key: number; // 0 = C … 11 = B
   mode: KeyMode;
-  /** 0..1, how much better the best key fits than the runner-up */
+  /** 0..1, how sure: clear notes (three or more pitch classes, in a scale), a little more when one key fits clearly best */
   confidence: number;
+  /** how much more energy is in the scale than outside it (0 = flat like noise) */
+  tonality: number;
 }
 
 /**
- * Energy per pitch class (C … B), normalised so the largest is 1. Only
- * spectral peaks between 55 Hz and 2.5 kHz count (noise and drums spread
- * evenly and say little about the key). [from, to) in samples.
+ * Energy per pitch class (C … B), normalised so the largest is 1. Made for
+ * whole beats, not only clean melodies – drums must not decide the key:
+ *  • only spectral peaks that stand clearly above the noise floor around them
+ *    count (a hi-hat or snare is broadband: no sharp peaks),
+ *  • and only peaks that are still there in the next analysis frame (notes,
+ *    chords and 808s hold; drum hits are gone after a few ms),
+ *  • between 70 Hz and 2 kHz, with a fine frequency grid so even 808 notes
+ *    land on the right pitch class.
+ * [from, to) in samples. Very short parts use one frame without the hold test.
  */
 export function chroma(mono: Float32Array, sr: number, from = 0, to = mono.length): Float64Array {
   const out = new Float64Array(12);
-  const N = sr >= 32000 ? 8192 : 4096;
   const a = Math.max(0, Math.floor(from));
   const b = Math.min(mono.length, Math.floor(to));
+  const span = b - a;
+  const N = span >= 32768 && sr >= 32000 ? 16384 : sr >= 32000 ? 8192 : 4096;
+  const hop = N / 4;
   const f = fftOf(N);
   const win = hann(N);
   const re = new Float64Array(N);
   const im = new Float64Array(N);
-  const mag = new Float64Array(N / 2);
+  const lm = new Float64Array(N / 2);
   const hz = sr / N;
-  const lo = Math.max(2, Math.floor(55 / hz));
-  const hi = Math.min(N / 2 - 2, Math.ceil(2500 / hz));
+  const lo = Math.max(16, Math.floor(70 / hz));
+  const hi = Math.min(N / 2 - 17, Math.ceil(2000 / hz));
   const pcOf = new Int8Array(N / 2).fill(-1);
   for (let k = lo; k <= hi; k++) pcOf[k] = ((Math.round(69 + 12 * Math.log2((k * hz) / 440)) % 12) + 12) % 12;
-  // short parts: one zero-padded frame in the middle
-  const span = b - a;
-  const hop = N / 2;
   const frames = span >= N ? Math.floor((span - N) / hop) + 1 : span > N / 8 ? 1 : 0;
-  const every = Math.max(1, Math.floor(frames / 240));
-  for (let t = 0; t < frames; t += every) {
+  const single = frames === 1;
+  // long sounds: runs of 6 consecutive frames (the hold test needs neighbours), spread over the sound
+  const runs = Math.max(1, Math.ceil(frames / 360));
+  let prev = new Uint8Array(N / 2);
+  let cur = new Uint8Array(N / 2);
+  let lastT = -2;
+  const W = 12; // ± bins for the local noise floor
+  for (let t = 0; t < frames; t++) {
+    if (Math.floor(t / 6) % runs !== 0) continue;
     const o = span >= N ? a + t * hop : a;
     let e = 0;
     for (let i = 0; i < N; i++) {
@@ -47,14 +61,28 @@ export function chroma(mono: Float32Array, sr: number, from = 0, to = mono.lengt
       im[i] = 0;
       e += v * v;
     }
-    if (e < 1e-6) continue;
-    f.transform(re, im);
-    for (let k = lo - 1; k <= hi + 1; k++) mag[k] = Math.hypot(re[k], im[k]);
-    for (let k = lo; k <= hi; k++) {
-      const m = mag[k];
-      if (m <= mag[k - 1] || m < mag[k + 1]) continue; // peaks only
-      out[pcOf[k]] += Math.log1p(m);
+    cur.fill(0);
+    if (e >= 1e-6) {
+      f.transform(re, im);
+      for (let k = lo - W - 1; k <= hi + W + 1; k++) lm[k] = Math.log(1e-9 + Math.hypot(re[k], im[k]));
+      // running mean of the log spectrum = the floor a peak has to rise above
+      let sum = 0;
+      for (let k = lo - W; k <= lo + W; k++) sum += lm[k];
+      for (let k = lo; k <= hi; k++) {
+        if (k > lo) sum += lm[k + W] - lm[k - W - 1];
+        const m = lm[k];
+        if (m <= lm[k - 1] || m < lm[k + 1]) continue;
+        const rise = m - sum / (2 * W + 1);
+        if (rise < 1.6) continue; // ~5× above its surroundings
+        cur[k] = 1;
+        const held = single || (lastT === t - 1 && (prev[k] || prev[k - 1] || prev[k + 1]));
+        if (held) out[pcOf[k]] += rise;
+      }
     }
+    lastT = t;
+    const tmp = prev;
+    prev = cur;
+    cur = tmp;
   }
   let max = 0;
   for (const v of out) max = Math.max(max, v);
@@ -94,11 +122,19 @@ export function detectKey(c: ArrayLike<number>): KeyGuess {
   }
   scores.sort((a, b) => b.r - a.r);
   const [best, next] = scores;
-  if (!(best.r > 0)) return { key: 9, mode: 'minor', confidence: 0 };
+  if (!(best.r > 0)) return { key: 9, mode: 'minor', confidence: 0, tonality: 0 };
   // drums and noise spread over all 12 pitch classes: then no key is really
   // there, however well one profile happens to fit
   const t = tonality(c, best.key, best.mode);
-  return { key: best.key, mode: best.mode, confidence: Math.max(0, Math.min(1, (best.r - next.r) * 4)) * Math.min(1, t / 0.25) };
+  // a key needs at least three notes (one held tone – a tuned kick – is no key);
+  // major and its relative minor always fit almost equally well, so the margin counts only a little
+  let max = 0;
+  for (let i = 0; i < 12; i++) max = Math.max(max, c[i]);
+  let notes = 0;
+  for (let i = 0; i < 12; i++) if (c[i] >= max * 0.2) notes++;
+  const margin = Math.max(0, Math.min(1, (best.r - next.r) * 4));
+  const confidence = max > 0 && notes >= 3 ? Math.min(1, t / 0.3) * (0.6 + 0.4 * margin) : 0;
+  return { key: best.key, mode: best.mode, confidence, tonality: t };
 }
 
 /** How much more energy is in the scale than outside it (0 = flat like noise, ~0.7 = clear chords). */

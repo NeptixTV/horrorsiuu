@@ -28,6 +28,10 @@ export interface FlipInfo {
   key: number;
   mode: KeyMode;
   keyConfidence: number;
+  /** 0 = no notes (drums, noise) … ~0.7 = clear chords */
+  keyTonality: number;
+  /** held notes of the whole sound per pitch class (C … B, the largest = 1) */
+  chroma: number[];
   melodic: boolean;
   chops: FlipChop[];
   sampleRate: number;
@@ -135,7 +139,8 @@ export function prepareFlip(chs: Channels, sr: number, o: FlipPrepOptions, onPro
   const confidence = o.nameBpm ? 1 : melodic ? (detected?.confidence ?? 0) * 0.6 : detected?.confidence ?? 0;
   // melodies are stretched only a little (a phase vocoder colours the sound)
   const tempo = melodic ? chooseTempo(sampleBpm, confidence, o.genreBpm, 1.12, true) : chooseTempo(sampleBpm, confidence, o.genreBpm);
-  const key = detectKey(chroma(mono, sr));
+  const pcs = chroma(mono, sr);
+  const key = detectKey(pcs);
   onProgress?.(0.1);
   const stretch = Math.abs(tempo.ratio - 1) > 0.005;
   const channels = stretch
@@ -149,7 +154,7 @@ export function prepareFlip(chs: Channels, sr: number, o: FlipPrepOptions, onPro
     channels,
     info: {
       bpm: tempo.bpm, ratio: tempo.ratio, sampleBpm: sampleBpm ? round2(sampleBpm) : null,
-      key: key.key, mode: key.mode, keyConfidence: key.confidence, melodic, chops, sampleRate: sr, length: channels[0]?.length ?? 0,
+      key: key.key, mode: key.mode, keyConfidence: key.confidence, keyTonality: key.tonality, chroma: Array.from(pcs), melodic, chops, sampleRate: sr, length: channels[0]?.length ?? 0,
     },
   };
 }

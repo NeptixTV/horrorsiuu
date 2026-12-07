@@ -147,7 +147,7 @@ function fakeInfo(): FlipInfo {
     { start: 6 * unit, end: 7 * unit, level: -22, chroma: c([7, 11, 2]) },
     { start: 7 * unit, end: 8 * unit, level: -60, chroma: c([3]) },
   ];
-  return { bpm: 140, ratio: 1, sampleBpm: null, key: 9, mode: 'minor', keyConfidence: 0.6, melodic: true, chops, sampleRate: SR, length: 8 * unit };
+  return { bpm: 140, ratio: 1, sampleBpm: null, key: 9, mode: 'minor', keyConfidence: 0.6, keyTonality: 0.6, chroma: c([9, 0, 4, 2, 5, 7, 11]), melodic: true, chops, sampleRate: SR, length: 8 * unit };
 }
 
 describe('flip plan', () => {
@@ -182,7 +182,11 @@ describe('flip plan', () => {
   });
 
   it('a drum loop without notes gets the genre key', () => {
-    const info = { ...fakeInfo(), melodic: false, keyConfidence: 0.05, key: 2, mode: 'major' as const };
+    const info = { ...fakeInfo(), melodic: false, keyConfidence: 0.05, key: 2, mode: 'major' as const, chroma: new Array(12).fill(0) };
+    // one held tone (a tuned kick): the genre's mode on that tone
+    const kick = new Array(12).fill(0);
+    kick[6] = 1;
+    expect(planFlip({ ...info, chroma: kick }, { genre: 'trap', pitch: 0, density: 'auto', seed: 1 })).toMatchObject({ key: 6, mode: 'minor', rootsA: [6, 6, 6, 6] });
     // a whole beat (many hits, but chords in it) keeps its own key
     expect(planFlip({ ...fakeInfo(), melodic: false, keyConfidence: 0.5 }, { genre: 'trap', pitch: 0, density: 'auto', seed: 1 }).key).toBe(9);
     expect(planFlip({ ...info, keyConfidence: 0.5 }, { genre: 'trap', pitch: 0, density: 'auto', seed: 1 })).toMatchObject({ key: 2, mode: 'major' });

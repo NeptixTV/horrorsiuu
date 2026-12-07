@@ -8,6 +8,36 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.5.0
+
+**Sample Flip – aus einem Sample wird ein fertiger Beat.** Sample Lab → Tab **Flip ✨** (Loops und Phrasen öffnen
+direkt dort): Stil wählen (Trap, Drill, Boom Bap, Lo-Fi, House, Phonk, Afrobeats), Tonhöhe wie bei einer Platte,
+Chop-Länge – **Flip it**. Goofy Studio
+- erkennt Tempo und **Tonart** (Chromagramm + Krumhansl-Profile; ein Klang ohne klare Töne – reine Drums – bekommt
+  die typische Tonart des Genres, ein ganzer gesampelter Beat behält seine eigene),
+- passt Drum-Loops ans Tempo an (höchstens ±30 %), Melodien nur, wenn das Tempo nah ist (sonst werden die Chops
+  einzeln gespielt, ohne Klangverlust durch Strecken),
+- schneidet an den Anschlägen, wählt die lautesten und tonartpassenden Chops und baut daraus zwei eingängige
+  4-Takt-Phrasen (Frage – Antwort – Frage – Schluss mit Stutter),
+- legt eine 808 / Bass darunter, deren Grundton Takt für Takt den Akkorden des Samples folgt, dazu Drum-Kit und
+  Groove des Genres, Riser + Snare-Roll in die Drops, Impacts, Mixer-Ketten (Low-Cut fürs Sample, Pump unter der Kick)
+  und ein Arrangement: Intro · Drop · Break · Drop 2 · Outro.
+Der Drop läuft sofort als Vorschau; **Another flip** würfelt aus denselben Chops eine neue Version. Danach **Open as
+new beat** (neues Projekt) oder **Add flip to this project** (Sampler mit den Chops + Patterns „Flip A / B“ im Tempo
+des Songs).
+
+**Beat Extend – aus einem kurzen Teil wird mehr.** Rechtsklick auf einen Clip in der Playlist → **✨ Beat Extend**.
+Der „Teil“ ist alles, was in diesem Zeitraum auf allen Spuren läuft:
+- **Similar part after it:** Variation – Kick-Auftakte und verschobene Off-Beat-Kicks, Snare-Ghost-Notes, Hi-Hat-Rolls
+  und Akzente, Melodie innerhalb der Tonart verändert (Taktanfänge bleiben), 808-Slides; Akkorde bleiben gleich.
+- **Clean intro before it:** 4 Takte nur Melodie/Akkorde (einblendend), Riser, der genau auf dem Beat endet,
+  Snare-Roll und Impact. Der Rest des Songs rückt nach hinten.
+- **Fill at the end:** letzter Takt mit Snare-Roll, Hat-Rolls, Kick und 808 setzen auf dem letzten Schlag aus.
+- **Outro after it:** 4 Takte Melodie, die ausblendet.
+- **Make a whole song from it:** Intro · Teil A · Variation B · Break · A · B (mit Fill) · Outro, mit Markern.
+Funktioniert auch mit **Audio**: Variation durch Umordnen der 1/8-Stücke (Schläge 1 und 3 bleiben), Intro/Outro aus
+der Melodie ohne Drums (Stem-Trennung), Stutter-Fill. Alles in **einem** Rückgängig-Schritt (Strg+Z).
+
 ## Neu in Version 1.4.4
 
 **Stottern behoben – die „Anti-Stotter“-Tricks waren der Grund.** Mit Test-Versionen (alte Versionen als

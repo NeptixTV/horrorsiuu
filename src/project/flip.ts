@@ -170,14 +170,29 @@ function barRoots(notes: { chop: number; start: number; length: number }[], chop
 /** true when the sample has a clear key (chords, melody, 808 – also inside a whole beat). */
 export const keyKnown = (info: Pick<FlipInfo, 'keyConfidence'>) => info.keyConfidence >= 0.15;
 
+/** The pitch class of the one held tone of a drum loop (a tuned kick), or −1. */
+export function heldTone(info: Pick<FlipInfo, 'chroma'>): number {
+  const c = info.chroma ?? [];
+  if (c.length !== 12) return -1;
+  const max = Math.max(...c);
+  return max > 0 ? c.indexOf(max) : -1;
+}
+
+/** Where the key of the flip comes from. */
+export function keySource(info: Pick<FlipInfo, 'keyConfidence' | 'chroma'>): 'sample' | 'tone' | 'genre' {
+  return keyKnown(info) ? 'sample' : heldTone(info) >= 0 ? 'tone' : 'genre';
+}
+
 export function planFlip(info: FlipInfo, o: FlipOptions): FlipPlan {
   const genre = BEAT_GENRES.find((g) => g.id === o.genre) ?? BEAT_GENRES[0];
   const feel = FEEL[genre.id] ?? 'sparse';
   const r = rng((o.seed >>> 0) || 1);
   const { chops, sampleRate: sr, length } = info;
-  // drums without notes: the genre's usual key (the "key" of noise is a guess)
+  // drums without notes: the genre's usual key – on the pitch of a tuned kick
+  // (one held tone) if there is one, so kick and 808 agree
   const known = keyKnown(info);
-  const key = known ? info.key : genre.minor ? 9 : 0;
+  const tone = heldTone(info);
+  const key = known ? info.key : tone >= 0 ? tone : genre.minor ? 9 : 0;
   const mode: KeyMode = known ? info.mode : genre.minor ? 'minor' : 'major';
   const ranked = rankChops(chops, sr, key, mode, known);
   const size = o.density === 'long' ? 4 : o.density === 'short' ? 8 : 6;

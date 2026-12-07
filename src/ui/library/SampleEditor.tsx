@@ -699,8 +699,8 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
                 for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
                 const chs = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
                 commit(toBuffer(rearrange(chs, cuts, order), sr));
-                toast('Flipped – Undo brings the original back', 'info');
-              }}>🎲 Flip (shuffle chops)</button>
+                toast('Chops shuffled – Undo brings the original back', 'info');
+              }}>🎲 Shuffle chops</button>
               <button className="btn" disabled={!!busy} title="Every chop as its own sound in My Sounds" onClick={async () => {
                 const pieces = cutPieces(buffer, cuts).slice(0, 64);
                 setBusy({ label: 'Saving chops', p: 0 });

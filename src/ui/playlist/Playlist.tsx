@@ -15,6 +15,7 @@ import { theme, themeVersion } from '../../styles/themes';
 import { onFrame } from '../components/frameLoop';
 import { Icon } from '../components/Icon';
 import { showMenu, type MenuItem } from '../components/ContextMenu';
+import { EXTEND_LABELS, runBeatExtend } from './beatExtend';
 import { colorMenu } from '../components/ColorPicker';
 import { readDragPayload } from '../browser/Browser';
 import { decodeAudioFile, placeAudioClip, protectedAssets, registerAsset } from '../../project/manager';
@@ -554,6 +555,12 @@ export function Playlist() {
       { label: ids.length > 1 ? `Delete ${ids.length} clips` : 'Delete', shortcut: 'Del', danger: true, onClick: () => { deleteClips(new Set(ids)); setUI({ selectedClipIds: [] }); } },
     ] : [
       { label: 'Settings… (volume, effects, voice)', onClick: () => openClipSettings(c.id) },
+      {
+        label: '✨ Beat Extend', submenu: (['similar', 'intro', 'fill', 'outro', 'song'] as const).flatMap((a) => [
+          ...(a === 'song' ? [{ separator: true }] as MenuItem[] : []),
+          { label: EXTEND_LABELS[a], onClick: () => void runBeatExtend(c.id, a) },
+        ]),
+      },
       ...(c.kind === 'audio' && c.assetId ? [{ label: 'Open in Sample Lab (stretch, chop, enhance)…', onClick: () => openWindow({ kind: 'sampleEditor', assetId: c.assetId! }) }] as MenuItem[] : []),
       ...(c.kind === 'audio' ? [{
         label: 'Sound FX', submenu: FX_CATEGORIES.map((cat) => ({

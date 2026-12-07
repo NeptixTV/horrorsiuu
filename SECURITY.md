@@ -286,3 +286,16 @@ wieder entfernt – sie haben das Stottern verursacht, nicht behoben. Keine davo
 die Sicherheitseinstellungen (Sandbox, Kontext-Isolation, CSP, Navigations- und Berechtigungs-Sperren) sind
 unverändert. Keine neuen Netzwerkverbindungen, IPC-Kanäle oder Abhängigkeiten. **Kein Beweis vollständiger
 Sicherheit.** Nicht geprüft: die fertige 1.4.4 auf dem betroffenen Windows-PC.
+
+## Nachtrag 1.5.0 (07.12.2026)
+
+Sample Flip und Beat Extend arbeiten **nur lokal**: Analyse (Tempo, Tonart, Chops), Strecken, Stem-Trennung und
+Umordnen laufen in Web-Workern bzw. im Browser-Prozess der App; es gibt keine neuen Netzwerkverbindungen,
+IPC-Kanäle, Berechtigungen oder Abhängigkeiten. Neue Klänge (gestrecktes Sample, Varianten, Melodie-Stems) werden
+wie andere Projekt-Sounds nur in der lokalen Projektdatenbank gespeichert. Die Worker werden wie bisher als
+`blob:`-Worker geladen (bereits von der CSP erlaubt). **Kein Beweis vollständiger Sicherheit.**
+**Tatsächlich durchgeführt:** Typprüfung, Unit-Tests (Tonart, Chops, Flip-Planer, gültige Projekte in allen 7 Genres,
+Variation, Intro/Fill/Outro/Song, Audio-Varianten), Browser-Tests (Flip einer Soul-Phrase, eines Drum-Loops und eines
+ganzen Beats, Öffnen als neuer Beat, Speichern, Hinzufügen zum Projekt; Beat Extend per Rechtsklick für Pattern- und
+Audio-Teile, Rückgängig). **Nicht geprüft:** auf einem echten Windows-PC und mit echten Samples des Nutzers.
+
