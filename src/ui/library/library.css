@@ -29,3 +29,12 @@
 .lab-preset-main span { font-size: 10.5px; color: var(--dim); line-height: 1.35; }
 .lab-notes { color: var(--text); }
 .lab-footer { border-top: 1px solid var(--border); padding-top: 8px; }
+
+/* Sample Lab → Flip */
+.flip-genres { flex-wrap: wrap; }
+.flip-result {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin: 4px 0 2px;
+  border: 1px solid rgba(155, 225, 93, 0.35); border-radius: 8px; background: rgba(155, 225, 93, 0.07);
+}
+.flip-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text); }
+.flip-facts b { color: #9be15d; }

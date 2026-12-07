@@ -31,10 +31,11 @@ import { FxChainEditor, type ChainOps } from '../effects/FxChainEditor';
 import { askText } from '../dialogs/askText';
 import { addToLibrary, isLibrarySample, updateLibrarySample, useLibrary } from './libraryStore';
 import { chopsToPads, chopsToSampler, cutPieces } from './chops';
+import { FlipPanel } from './FlipPanel';
 import './library.css';
 import '../dialogs/dialogs.css';
 
-type Tab = 'edit' | 'stretch' | 'chop' | 'enhance' | 'fx';
+type Tab = 'flip' | 'edit' | 'stretch' | 'chop' | 'enhance' | 'fx';
 type ChopMode = 'hits' | 'equal' | 'beats' | 'manual';
 
 function cloneBuffer(b: AudioBuffer, from = 0, to = b.length): AudioBuffer {
@@ -109,11 +110,13 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
   const [future, setFuture] = useState<AudioBuffer[]>([]);
   const [sel, setSel] = useState<[number, number] | null>(null); // seconds
   const [effects, setEffects] = useState<EffectInstance[]>([]);
-  const [tab, setTab] = useState<Tab>('edit');
+  // loops and phrases open on Flip, short sounds on Edit
+  const [tab, setTab] = useState<Tab>(() => ((assets.get(assetId)?.duration ?? 0) > 1.5 ? 'flip' : 'edit'));
   const [busy, setBusy] = useState<{ label: string; p: number } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [analysis, setAnalysis] = useState<LabAnalysis | null>(null);
   const [bpmText, setBpmText] = useState('');
+  const [bpmTyped, setBpmTyped] = useState(false);
   // stretch & pitch
   const [ratio, setRatio] = useState(1);
   const [semis, setSemis] = useState(0);
@@ -129,6 +132,7 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
   const projectBpm = useProject((s) => s.project.bpm);
   const own = useLibrary((s) => s.samples.some((x) => x.id === assetId));
   const name = useLibrary((s) => s.samples.find((x) => x.id === assetId)?.name) ?? assets.name(assetId);
+  const libraryBpm = useLibrary((s) => s.samples.find((x) => x.id === assetId)?.bpm) ?? null;
   const play = useRef<{ src: AudioBufferSourceNode; start: number; offset: number; end: number; loop: boolean } | null>(null);
   const [looping, setLooping] = useState(false);
   const chain = useRef<InsertChain | null>(null);
@@ -437,6 +441,7 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
   const lengthRatio = keepLength ? ratio : 1;
 
   const tabs: [Tab, string, string][] = [
+    ['flip', 'wand', 'Flip ✨'],
     ['edit', 'scissors', 'Edit'],
     ['stretch', 'wave', 'Stretch & Pitch'],
     ['chop', 'drums', 'Chop'],
@@ -452,7 +457,7 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
           <span>Peak <b>{isFinite(peakDb) ? peakDb.toFixed(1) : '-∞'} dB</b></span>
           {root !== null && <span>Key note <b>{noteName(root)}</b></span>}
           <label className="lab-bpm" title="Detected tempo of the sample – you can type the right one">
-            Tempo <input className="input" value={bpmText} placeholder="?" onChange={(e) => setBpmText(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} onKeyDown={(e) => e.stopPropagation()} /> BPM
+            Tempo <input className="input" value={bpmText} placeholder="?" onChange={(e) => { setBpmTyped(true); setBpmText(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6)); }} onKeyDown={(e) => e.stopPropagation()} /> BPM
             {analysis && analysis.bpm && analysis.confidence < 0.25 && <span className="dim"> (unsure)</span>}
           </label>
         </div>
@@ -567,6 +572,8 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
             </button>
           ))}
         </div>
+
+        {tab === 'flip' && <FlipPanel buffer={buffer} name={name} nameBpm={libraryBpm ?? (bpmTyped ? sampleBpm : null)} busy={!!busy} setBusy={setBusy} />}
 
         {tab === 'edit' && (
           <div className="lab-panel">

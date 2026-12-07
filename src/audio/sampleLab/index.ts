@@ -1,9 +1,9 @@
 // Main-thread side of the Sample Lab: sends a sample to the worker and turns
 // the result back into an AudioBuffer.
 import LabWorker from './lab.worker?worker&inline';
-import { runOp, type LabAnalysis, type LabOp } from './ops';
+import { runOp, type FlipInfo, type FlipOp, type LabAnalysis, type LabOp } from './ops';
 
-export type { LabAnalysis, LabOp };
+export type { FlipInfo, LabAnalysis, LabOp };
 export type { StretchMode } from './dsp';
 
 function channelsOf(b: AudioBuffer): Float32Array[] {
@@ -16,7 +16,7 @@ export function toBuffer(chs: Float32Array[], sampleRate: number): AudioBuffer {
   return out;
 }
 
-function run<T>(op: LabOp | { kind: 'analyze'; sensitivity: number }, b: AudioBuffer, onProgress?: (p: number) => void): Promise<T> {
+function run<T>(op: LabOp | FlipOp | { kind: 'analyze'; sensitivity: number }, b: AudioBuffer, onProgress?: (p: number) => void): Promise<T> {
   const chs = channelsOf(b);
   return new Promise<T>((resolve, reject) => {
     let worker: Worker;
@@ -47,4 +47,10 @@ export async function labProcess(b: AudioBuffer, op: LabOp, onProgress?: (p: num
 /** Hits (sample positions) and tempo of a sound. */
 export function labAnalyze(b: AudioBuffer, sensitivity = 0.5): Promise<LabAnalysis> {
   return run<LabAnalysis>({ kind: 'analyze', sensitivity }, b);
+}
+
+/** Tempo-matched sound and its chops for a Sample Flip. */
+export async function labFlip(b: AudioBuffer, op: Omit<FlipOp, 'kind'>, onProgress?: (p: number) => void): Promise<{ buffer: AudioBuffer; info: FlipInfo }> {
+  const r = await run<{ channels: Float32Array[]; info: FlipInfo }>({ kind: 'flip', ...op }, b, onProgress);
+  return { buffer: toBuffer(r.channels, b.sampleRate), info: r.info };
 }

@@ -67,7 +67,7 @@ class FFT {
 }
 
 const ffts = new Map<number, FFT>();
-function fftOf(n: number) {
+export function fftOf(n: number) {
   let f = ffts.get(n);
   if (!f) ffts.set(n, (f = new FFT(n)));
   return f;

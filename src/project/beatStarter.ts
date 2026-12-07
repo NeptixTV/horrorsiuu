@@ -89,7 +89,7 @@ export interface BeatOptions {
 
 const BAR = 16 * TICKS_PER_STEP;
 
-function chain(name: string): EffectInstance[] {
+export function chain(name: string): EffectInstance[] {
   const c = FX_CHAINS.find((x) => x.name === name);
   return (c?.effects ?? []).map(([type, params]) => makeEffect(type, params));
 }
@@ -99,14 +99,14 @@ function chain(name: string): EffectInstance[] {
  * (much less CPU than a reverb on every insert). Returns the reverb's wet
  * amount as the send level.
  */
-function dryChain(name: string): { inserts: EffectInstance[]; send: number } {
+export function dryChain(name: string): { inserts: EffectInstance[]; send: number } {
   const all = chain(name);
   const rev = all.find((e) => e.type === 'reverb');
   const wet = typeof rev?.params.wet === 'number' ? rev.params.wet : 0;
   return { inserts: all.filter((e) => e.type !== 'reverb'), send: Math.min(1, wet * 1.2) };
 }
 
-const stepValue = (c: string) => (c === 'x' ? 1 : c === 'o' ? 0.55 : 0);
+export const stepValue = (c: string) => (c === 'x' ? 1 : c === 'o' ? 0.55 : 0);
 
 /** 808 notes: one on every kick, at the root of the chord that is playing, held until the next kick. */
 export function kick808(kit: ProKit, roots: number[], span: number, bars: number): Omit<Note, 'id'>[] {
