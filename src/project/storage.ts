@@ -33,6 +33,10 @@ export interface AssetMeta {
   bytes: number;
   library: boolean;
   savedAt: number;
+  /** seconds (since 1.5.2 – older entries are completed once by upgradeLibraryMeta) */
+  duration?: number;
+  /** category, root note, tempo of library samples */
+  info?: SoundInfo;
 }
 
 export interface BackupRecord {
@@ -104,9 +108,11 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function metaOf(rec: AssetRecord): AssetMeta {
+function metaOf(rec: AssetRecord, info = rec.info): AssetMeta {
   const bytes = (rec.channels ?? []).reduce((n, c) => n + (c?.byteLength ?? 0), 0);
-  return { id: rec.id, name: rec.name, bytes, library: !!rec.library, savedAt: Date.now() };
+  const len = rec.channels?.[0]?.length ?? 0;
+  const duration = rec.sampleRate > 0 ? len / rec.sampleRate : 0;
+  return { id: rec.id, name: rec.name, bytes, library: !!rec.library, savedAt: Date.now(), duration, ...(info ? { info } : {}) };
 }
 
 function tx<T>(store: string | string[], mode: IDBTransactionMode, fn: (t: IDBTransaction) => IDBRequest<T>): Promise<T> {
@@ -237,7 +243,11 @@ export const storage = {
   async setAssetInfo(id: string, info: SoundInfo): Promise<void> {
     const rec = await this.loadAsset(id);
     if (!rec) return;
-    await one('assets', 'readwrite', (s) => s.put({ ...rec, info }));
+    const next = { ...rec, info };
+    await tx(['assets', 'assetMeta'], 'readwrite', (t) => {
+      t.objectStore('assetMeta').put(metaOf(next));
+      return t.objectStore('assets').put(next);
+    });
   },
   async renameAsset(id: string, name: string): Promise<void> {
     const rec = await this.loadAsset(id);
@@ -251,6 +261,29 @@ export const storage = {
   /** Only the library samples (uses the index – other audio is not loaded). */
   async listLibraryAssets(): Promise<AssetRecord[]> {
     return one<AssetRecord[]>('assets', 'readonly', (s) => s.index('byLibrary').getAll(1));
+  },
+  /** The library samples' names, lengths and categories – without loading any audio. */
+  async listLibraryMeta(): Promise<AssetMeta[]> {
+    return (await one<AssetMeta[]>('assetMeta', 'readonly', (s) => s.getAll())).filter((m) => m.library);
+  },
+  /**
+   * Library entries saved before 1.5.2 have no length / category in their
+   * info row: reads those samples ONE at a time (a cursor – never all audio
+   * at once) and completes the info. `describe` may analyse the sound.
+   */
+  async upgradeLibraryMeta(describe: (rec: AssetRecord) => SoundInfo | undefined): Promise<number> {
+    const missing = new Set((await this.listLibraryMeta()).filter((m) => m.duration === undefined || !m.info).map((m) => m.id));
+    const known = new Set((await one<IDBValidKey[]>('assetMeta', 'readonly', (s) => s.getAllKeys())).map(String));
+    const ids = (await one<IDBValidKey[]>('assets', 'readonly', (s) => s.index('byLibrary').getAllKeys(1))).map(String).filter((id) => missing.has(id) || !known.has(id));
+    let n = 0;
+    for (const id of ids) {
+      const rec = await this.loadAsset(id);
+      if (!rec) continue;
+      const info = rec.info ?? describe(rec);
+      await one('assetMeta', 'readwrite', (s) => s.put(metaOf(rec, info)));
+      n++;
+    }
+    return n;
   },
   async listAssetMeta(): Promise<AssetMeta[]> {
     return one<AssetMeta[]>('assetMeta', 'readonly', (s) => s.getAll());

@@ -305,3 +305,10 @@ Nur eine einmalige Rücksetzung lokaler Ton-Einstellungen (Ausgabegerät, Puffer
 Limiter/Schutz, Meter-Rate) auf Standardwerte und ein Hinweistext. Keine neuen Netzwerkverbindungen, IPC-Kanäle,
 Berechtigungen oder Abhängigkeiten. **Kein Beweis vollständiger Sicherheit.** Nicht geprüft: auf dem betroffenen PC.
 
+## Nachtrag 1.5.2 (07.12.2026)
+
+Eigene Sounds werden nur noch bei Bedarf aus der lokalen Datenbank gelesen; die Info-Tabelle (`assetMeta`) speichert
+zusätzlich Länge und Kategorie. Der Diagnose-Bericht enthält neu nur Zahlen (Anzahl/Größe der eigenen Sounds,
+Audio im Speicher, Kanäle/Clips/Patterns/Effekte des Projekts) – keine Datei- oder Sound-Namen. Keine neuen
+Netzwerkverbindungen, IPC-Kanäle, Berechtigungen oder Abhängigkeiten. **Kein Beweis vollständiger Sicherheit.**
+

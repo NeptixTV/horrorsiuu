@@ -26,16 +26,28 @@ interface LibraryState {
 
 export const useLibrary = create<LibraryState>(() => ({ samples: [], loaded: false }));
 
-const info = (id: string, name: string, si?: SoundInfo): LibrarySampleInfo => ({ id, name, duration: assets.get(id)?.duration ?? 0, category: si?.category ?? 'Other', root: si?.root, bpm: si?.bpm });
+const info = (id: string, name: string, si?: SoundInfo, duration = assets.get(id)?.duration ?? 0): LibrarySampleInfo => ({ id, name, duration, category: si?.category ?? 'Other', root: si?.root, bpm: si?.bpm });
 
+// Sounds that are not in memory (My Sounds) are loaded from storage when they are used.
+assets.setLoader(async (id) => {
+  const rec = await storage.loadAsset(id);
+  return rec ? { buffer: recordToBuffer(rec), name: rec.name } : null;
+});
+
+/**
+ * My Sounds at start-up: only names, lengths and categories. The audio itself
+ * is loaded when a sound is used (preview, drag, sampler, Sample Lab). Until
+ * 1.5.1 every sound was decoded into memory at start – with a big sample pack
+ * that was gigabytes, and the whole PC (and the sound) suffered.
+ */
 export async function loadLibrary() {
   if (useLibrary.getState().loaded) return;
   try {
-    const list = await storage.listLibraryAssets();
-    for (const rec of list) if (!assets.has(rec.id)) assets.add(rec.id, recordToBuffer(rec), rec.name);
-    // samples from older versions have no category yet: guess it now
-    const guess = (r: (typeof list)[number]) => r.info ?? analyzeSound(r.name, r.channels, r.sampleRate);
-    useLibrary.setState({ samples: list.map((r) => info(r.id, r.name, guess(r))), loaded: true });
+    const show = async () => useLibrary.setState({ samples: (await storage.listLibraryMeta()).map((m) => info(m.id, m.name, m.info, m.duration ?? 0)), loaded: true });
+    await show();
+    // entries from older versions: complete their info once (one sound at a time, in the background)
+    const upgraded = await storage.upgradeLibraryMeta((r) => analyzeSound(r.name, r.channels, r.sampleRate)).catch(() => 0);
+    if (upgraded) await show();
   } catch {
     useLibrary.setState({ loaded: true });
   }

@@ -139,7 +139,13 @@ export function SampleEditorWindow({ w, assetId }: { w: FloatingWindow; assetId:
   const drag = useRef<{ kind: 'sel'; from: number } | { kind: 'chop'; i: number } | { kind: 'stretch' } | null>(null);
   const [stretchDrag, setStretchDrag] = useState<number | null>(null);
 
-  useEffect(() => { if (!buffer) closeWindow(w.id); }, [buffer, w.id]);
+  // a sound of My Sounds that is not in memory yet is loaded first; the window closes only if it is gone
+  useEffect(() => {
+    if (buffer) return;
+    let alive = true;
+    void assets.ensure(assetId).then((b) => { if (!alive) return; if (b) setBuffer(b); else closeWindow(w.id); });
+    return () => { alive = false; };
+  }, [buffer, w.id, assetId]);
 
   // live preview chain (hear the effects before applying them)
   useEffect(() => {

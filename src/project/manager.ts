@@ -519,7 +519,11 @@ export function registerAsset(id: string, name: string) {
 export function placeAudioClip(assetId: string, trackId: string, startTick: number) {
   const p = getProject();
   const b = assets.get(assetId);
-  if (!b) return;
+  if (!b) {
+    // My Sounds are loaded when used
+    void assets.ensure(assetId).then((x) => { if (x) placeAudioClip(assetId, trackId, startTick); });
+    return;
+  }
   registerAsset(assetId, assets.name(assetId));
   ensureTrackInsert(trackId);
   addClip({ trackId, kind: 'audio', start: Math.max(0, startTick), length: Math.max(1, Math.round(secondsToTicks(b.duration, p.bpm))), offset: 0, assetId });

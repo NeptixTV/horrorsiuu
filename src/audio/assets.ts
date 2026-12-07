@@ -21,6 +21,41 @@ class AssetRegistry {
     return this.buffers.has(id);
   }
 
+  private loader: ((id: string) => Promise<{ buffer: AudioBuffer; name: string } | null>) | null = null;
+  private loading = new Map<string, Promise<AudioBuffer | null>>();
+
+  /** Where sounds that are not in memory come from (My Sounds are loaded only when used). */
+  setLoader(fn: (id: string) => Promise<{ buffer: AudioBuffer; name: string } | null>) {
+    this.loader = fn;
+  }
+
+  /** The sound, loaded from storage first if it is not in memory yet. */
+  ensure(id: string): Promise<AudioBuffer | null> {
+    const b = this.buffers.get(id);
+    if (b) return Promise.resolve(b);
+    if (!this.loader || id.startsWith('builtin:')) return Promise.resolve(null);
+    let p = this.loading.get(id);
+    if (!p) {
+      p = this.loader(id)
+        .then((r) => {
+          if (!r) return null;
+          if (!this.buffers.has(id)) this.add(id, r.buffer, r.name);
+          return this.buffers.get(id) ?? null;
+        })
+        .catch(() => null)
+        .finally(() => this.loading.delete(id));
+      this.loading.set(id, p);
+    }
+    return p;
+  }
+
+  /** Bytes of decoded audio in memory. */
+  bytes(): number {
+    let n = 0;
+    for (const b of this.buffers.values()) n += b.length * b.numberOfChannels * 4;
+    return n;
+  }
+
   get(id: string): AudioBuffer | undefined {
     return this.buffers.get(id);
   }

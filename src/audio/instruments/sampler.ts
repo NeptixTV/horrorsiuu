@@ -55,6 +55,9 @@ export class Sampler implements Instrument {
   }
 
   update(ch: Channel) {
+    // a sound of My Sounds that is not in memory yet: load it now (it plays as soon as it is there)
+    const id = ch.sampler?.assetId;
+    if (id && !assets.has(id)) void assets.ensure(id);
     if (ch.sampler) this.p = normalizeSampler(ch.sampler);
     const t = this.p.tone;
     const f = t >= 0.999 ? 22000 : 150 * Math.pow(130, t);

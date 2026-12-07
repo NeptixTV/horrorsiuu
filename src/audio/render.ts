@@ -5,6 +5,7 @@
 import type { AutomationTarget, Project } from '../state/types';
 import { MASTER_ID, PPQ, TICKS_PER_STEP } from '../state/types';
 import { MixGraph } from './mixgraph';
+import { assets } from './assets';
 import { loadWorklets, markWorkletsReady } from './worklets';
 import { ensureProjectSounds } from './pro/loader';
 import { scheduleAudioClip } from './clipPlayback';
@@ -96,13 +97,22 @@ function progressSuspends(ctx: OfflineAudioContext, q: SuspendQueue, onProgress?
   for (let i = 1; i < 20; i++) q.at((total * i) / 20, () => onProgress(i / 20));
 }
 
+/** Pro Sounds and own sounds (My Sounds are loaded only when used) of a project into memory. */
+async function ensureAllSounds(project: Project) {
+  await ensureProjectSounds(project);
+  const own = new Set<string>();
+  for (const c of project.channels) if (c.sampler?.assetId) own.add(c.sampler.assetId);
+  for (const c of project.clips) if (c.assetId) own.add(c.assetId);
+  await Promise.all([...own].map((id) => assets.ensure(id)));
+}
+
 export async function renderProject(project: Project, opts: RenderOptions): Promise<AudioBuffer> {
   const sr = opts.sampleRate ?? 44100;
   const spt = 60 / (project.bpm * PPQ);
   const [fromTick, toTick] = rangeOf(project, opts);
   const duration = (toTick - fromTick) * spt + (opts.tail ?? 2.5);
-  // every Pro Sound sample the song plays has to be in memory first
-  await ensureProjectSounds(project);
+  // every Pro Sound sample and every own sound the song plays has to be in memory first
+  await ensureAllSounds(project);
   const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil(duration * sr)), sr);
   if (await loadWorklets(ctx)) markWorkletsReady(ctx);
   const graph = new MixGraph(ctx);
@@ -138,7 +148,7 @@ export async function renderStems(project: Project, opts: RenderOptions): Promis
   const duration = (toTick - fromTick) * spt + (opts.tail ?? 2.5);
   const sources = [project.mixer[0], ...stemSources(project)];
   const out: Stem[] = [];
-  await ensureProjectSounds(project);
+  await ensureAllSounds(project);
   const PER_PASS = 15;
   for (let i = 0; i < sources.length; i += PER_PASS) {
     const group = sources.slice(i, i + PER_PASS);

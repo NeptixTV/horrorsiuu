@@ -53,6 +53,8 @@ interface Category {
 export const DRAG_MIME = 'application/x-goofy';
 
 export function setDragPayload(e: DragEvent, payload: DragPayload) {
+  // load the sound while it is being dragged (My Sounds are loaded only when used)
+  if (payload.type === 'sample') void assets.ensure(payload.assetId);
   e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
   e.dataTransfer.setData('text/plain', 'goofy');
   e.dataTransfer.effectAllowed = 'copy';
@@ -70,7 +72,11 @@ export function readDragPayload(e: DragEvent): DragPayload | null {
 let previewSrc: AudioBufferSourceNode | null = null;
 export function previewSample(assetId: string) {
   const b = assets.get(assetId);
-  if (!b || !engine.initialized) return;
+  if (!b) {
+    void assets.ensure(assetId).then((x) => { if (x) previewSample(assetId); });
+    return;
+  }
+  if (!engine.initialized) return;
   void engine.resume();
   try { previewSrc?.stop(); } catch { /* ignore */ }
   const src = engine.ctx.createBufferSource();

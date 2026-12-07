@@ -8,6 +8,18 @@ Step-Sequencer · Playlist · Piano Roll · Mixer · Effekte · Synthesizer · D
 
 ---
 
+## Neu in Version 1.5.2
+
+**„My Sounds“ werden erst geladen, wenn man sie benutzt.** Bis 1.5.1 hat Goofy Studio beim Start **jeden** eigenen
+Sound (importierte Samples und Sample-Packs) komplett entpackt in den Arbeitsspeicher geladen – beim Lesen sogar
+kurz dreifach. Mit einer großen Sound-Sammlung sind das Gigabytes; dann wird der Speicher knapp, Windows lagert aus
+und der Ton bricht ab – auch ohne Abspielen. Die Test-Version „ohne Tricks“ hatte eine leere Sammlung (eigene Daten)
+und lief deshalb sauber. Jetzt lädt der Start nur Namen, Längen und Kategorien; der Klang selbst wird beim
+Vorhören, Ziehen, im Sampler, im Sample Lab oder beim Export geladen (in etwa 0,1 s). Einträge älterer Versionen
+werden einmalig ergänzt (ein Sound nach dem anderen, nie alle zugleich).
+Der Diagnose-Bericht nennt jetzt Anzahl und Größe der eigenen Sounds, das Audio im Speicher und die Größe des
+Projekts. **Nicht geprüft:** auf dem betroffenen PC – ob dort wirklich die Sound-Sammlung die Ursache war.
+
 ## Neu in Version 1.5.1
 
 **Ton wie in der sauberen Test-Version.** Der Ton-Code von 1.5.0 ist identisch mit der Test-Version „1.4.3 ohne

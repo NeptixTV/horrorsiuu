@@ -11,6 +11,9 @@ import { STUTTER_LABEL, useStutter } from '../stutterWatch';
 import { runAudioTest, testCases, useAudioTest } from '../audioTest';
 import { AudioInput, isBluetoothCallDevice } from '../../audio/input';
 import { ui } from '../../state/ui';
+import { assets } from '../../audio/assets';
+import { storage } from '../../project/storage';
+import { getProject } from '../../state/store';
 
 function useDiag() {
   return useSyncExternalStore((cb) => diagnostics.subscribe(cb), () => diagnostics.version);
@@ -62,6 +65,22 @@ export function DiagnosticsSection() {
   };
   const healthy = status.state === 'running' && c.scheduleErrors === 0 && c.nanDetections === 0 && c.runaways === 0;
 
+  /** How much audio is stored and held in memory – a full memory makes the whole PC (and the sound) stutter. */
+  const memoryFacts = async (): Promise<Record<string, string | number>> => {
+    const mb = (b: number) => `${Math.round(b / 1e6)} MB`;
+    const meta = await storage.listAssetMeta().catch(() => []);
+    const lib = meta.filter((m) => m.library);
+    const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+    const p = getProject();
+    return {
+      mySounds: `${lib.length} (${mb(lib.reduce((n, m) => n + m.bytes, 0))} stored)`,
+      storedAudio: mb(meta.reduce((n, m) => n + m.bytes, 0)),
+      audioInMemory: mb(assets.bytes()),
+      ...(heap ? { pageMemory: mb(heap) } : {}),
+      project: `${p.channels.length} channels, ${p.clips.length} clips, ${p.patterns.length} patterns, ${p.mixer.reduce((n, m) => n + m.inserts.length, 0)} effects`,
+    };
+  };
+
   const copyReport = async () => {
     const text = diagnostics.report({
       version: APP_VERSION,
@@ -80,6 +99,7 @@ export function DiagnosticsSection() {
       cpuCores: navigator.hardwareConcurrency || 'unknown',
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 'unknown',
       stutters: stutters.length,
+      ...(await memoryFacts()),
     });
     try {
       await navigator.clipboard.writeText(text);
